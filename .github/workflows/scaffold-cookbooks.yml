@@ -1,0 +1,1738 @@
+# Scaffold cookbook branches
+#
+# Creates the Baseline (main) page and one branch per challenge:
+#   mundiveo-infrastructure, mundiveo-frontend-users, mundiveo-frontend-creators,
+#   bedrijfswiki, digital-twinning
+# Every challenge branch gets:
+#   README.md            -> the cookbook (10 sections from the cookbook guideline)
+#   cookbook/scripts/    cookbook/tools/    cookbook/templates/
+#   docs/                -> challenge brief in English + challenge-specific documentation
+#
+# Usage: put this file in .github/workflows/ on main, then
+#        Actions -> "Scaffold cookbook branches" -> Run workflow.
+# Safe to re-run: existing files are never overwritten.
+
+name: Scaffold cookbook branches
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to create branches and push commits
+
+concurrency:
+  group: scaffold-cookbooks
+  cancel-in-progress: false
+
+jobs:
+  scaffold:
+    # Only run from the default branch, because new branches are created from it.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository with all branches
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Create branches and cookbook structure
+        shell: bash
+        env:
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          # Scaffold the cookbook branches.
+          # - main (Baseline) gets the overview page, the cookbook guideline and the PR template.
+          # - Every challenge branch gets README.md (= the cookbook), cookbook/{scripts,tools,templates}/ and docs/.
+          # Safe to re-run: files that already exist are never overwritten, so student work is never lost.
+          # To regenerate one file, delete it on its branch and run the workflow again.
+          set -euo pipefail
+
+          BASE="${BASE:-main}"
+          SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          {
+            echo "## Cookbook scaffold"
+            echo ""
+            echo "| Branch | Result |"
+            echo "|---|---|"
+          } >> "$SUMMARY"
+
+          # ---------------------------------------------------------------------------
+          # Helpers
+          # ---------------------------------------------------------------------------
+
+          # write PATH  -> writes stdin to PATH, but only when PATH does not exist yet.
+          write() {
+            local path="$1"
+            if [[ -e "$path" ]]; then
+              cat > /dev/null
+              echo "  keep    $path"
+              return 0
+            fi
+            mkdir -p "$(dirname "$path")"
+            cat > "$path"
+            echo "  create  $path"
+          }
+
+          # keepdir DIR -> makes sure an empty folder is still tracked by git.
+          keepdir() {
+            mkdir -p "$1"
+            if [[ -z "$(ls -A "$1")" ]]; then
+              touch "$1/.gitkeep"
+              echo "  create  $1/.gitkeep"
+            fi
+          }
+
+          # open_branch NAME -> check out an existing branch, or create it from BASE.
+          open_branch() {
+            local branch="$1"
+            git fetch --quiet origin
+            if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+              git checkout --quiet -B "$branch" "origin/$branch"
+              STATUS="existing branch, only missing files added"
+            else
+              git checkout --quiet -B "$branch" "origin/$BASE"
+              # The README on main is the baseline page; a challenge branch gets its own cookbook README.
+              rm -f README.md
+              STATUS="new branch created from $BASE"
+            fi
+            echo "::group::$branch ($STATUS)"
+          }
+
+          # close_branch NAME -> commit (if anything changed) and push.
+          close_branch() {
+            local branch="$1"
+            git add -A
+            if git diff --cached --quiet; then
+              echo "  nothing to commit"
+            else
+              git commit --quiet -m "chore(scaffold): cookbook structure for $branch"
+              STATUS="$STATUS, committed"
+            fi
+            git push --quiet origin "HEAD:refs/heads/$branch"
+            echo "| \`$branch\` | $STATUS |" >> "$SUMMARY"
+            echo "::endgroup::"
+          }
+
+          # step N "Title" -> prints an empty cookbook step in the required format.
+          step() {
+            local n="$1" title="$2" nn
+            nn=$(printf '%02d' "$n")
+            cat <<EOF
+          ### Step $n – $title
+
+          **Action**
+
+          _What do you do, and in which order?_
+
+          **Command**
+          \`\`\`bash
+          # exact command(s), so the reader can copy them
+          \`\`\`
+
+          **Screenshot**
+
+          _Your own screenshot: \`docs/screenshots/$nn-<short-name>.png\`_
+
+          **Why?**
+
+          _Why is this step needed, and why this tool or setting?_
+
+          EOF
+          }
+
+          # ---------------------------------------------------------------------------
+          # Shared content
+          # ---------------------------------------------------------------------------
+
+          # Sections 5-10 of every cookbook (from the cookbook guideline).
+          cookbook_tail() {
+            cat <<'EOF'
+          ## 5. Analysis and findings
+
+          Do not only describe what you see: explain what it means.
+
+          | Area | Finding | What it means (normal / suspicious / risk) | Evidence |
+          |---|---|---|---|
+          | Network (ports, IPs, protocols, services) | | | |
+          | Logs (errors, logins, events) | | | |
+          | Indicators / anomalies | | | |
+          | Interpretation | | | |
+
+          ## 6. Problems and troubleshooting
+
+          A problem is not a flaw in your cookbook. Documented well, it is valuable evidence.
+          Always describe the problem, your investigation, the chosen solution and the check that proves it is solved.
+          Use `cookbook/templates/troubleshooting-entry.md` for longer cases.
+
+          | # | Problem | Cause / investigation | Solution | Verification |
+          |---|---|---|---|---|
+          | T1 | | | | |
+
+          ## 7. Results
+
+          - [ ] What did the work deliver?
+          - [ ] Which systems or components were involved (or vulnerable)?
+          - [ ] Which data, ports, services or logs were relevant?
+          - [ ] Was the intended end result reached?
+          - [ ] Which test proves it? (link the test report)
+
+          ## 8. Security advice
+
+          Link technical findings to concrete risks and measures.
+
+          | Finding | Risk | Priority | Measure |
+          |---|---|---|---|
+          | | | High / Medium / Low | |
+
+          ## 9. Conclusion and reflection
+
+          ### SMART
+          - **Specific:** what did you want to achieve?
+          - **Measurable:** how did you check the result?
+          - **Acceptable:** did the result match the assignment?
+          - **Realistic:** were the tools and steps feasible?
+          - **Time-bound:** when did the result have to be ready?
+
+          ### STARR
+          - **Situation:** in which context did you do the work?
+          - **Task:** what was your responsibility?
+          - **Action:** which steps did you take?
+          - **Result:** what did your approach deliver?
+          - **Reflection:** what would you do differently next time?
+
+          ## 10. Appendices
+
+          | Folder | Contents |
+          |---|---|
+          | [`cookbook/scripts/`](cookbook/scripts/) | Scripts used in the steps above |
+          | [`cookbook/tools/`](cookbook/tools/) | Tool register: version, licence, why chosen |
+          | [`cookbook/templates/`](cookbook/templates/) | Templates for steps, tests, troubleshooting and decisions |
+          | [`docs/`](docs/) | Documentation: challenge brief, designs, test reports, guides |
+          | [`docs/screenshots/`](docs/screenshots/) | Your own screenshots, numbered (`01-vm-install.png`) |
+          | [`docs/ai-provenance/`](docs/ai-provenance/) | Full AI conversations used for this work |
+
+          ---
+
+          **Control question:** can a fellow student follow this cookbook and redo the work without extra explanation from the teacher? If yes, the cookbook is done.
+          EOF
+          }
+
+          # Files every challenge branch gets.
+          common_files() {
+            write cookbook/scripts/README.md <<'EOF'
+          # Scripts
+
+          Scripts that are run in the cookbook steps. Every step that uses a script links to it.
+
+          ## Conventions
+          - Name scripts by step number: `04-compose-up.sh`, `10-test-api-to-db.sh`.
+          - Start every script with a header comment: purpose, usage, expected output, author.
+          - Comment every non-obvious line. You must be able to explain each line.
+          - No secrets, passwords, keys or real IP addresses. Use environment variables or Kubernetes Secrets, and commit only an `.env.example`.
+          - Scripts must be repeatable: running them again gives the same result.
+
+          ## Index
+
+          | Script | Step | Purpose |
+          |---|---|---|
+          | | | |
+          EOF
+
+            write cookbook/templates/step-template.md <<'EOF'
+          ### Step N – <Verb> <what>
+
+          Start the title with a verb: Open, Install, Start, Configure, Connect, Scan, Analyse, Test, Check, Verify.
+
+          **Action**
+
+          What do you do, and in which order?
+
+          **Command**
+          ```bash
+          # exact command, so the reader can copy it
+          ```
+
+          **Screenshot**
+
+          `docs/screenshots/NN-short-name.png` (only screenshots of your own environment)
+
+          **Why?**
+
+          Why is this step needed? Why this tool or setting?
+          EOF
+
+            write cookbook/templates/troubleshooting-entry.md <<'EOF'
+          ## T<N> – <short problem title>
+
+          | | |
+          |---|---|
+          | **Date** | |
+          | **Step** | Step N |
+          | **Problem** | What went wrong? Include the exact error message. |
+          | **Investigation** | What did you check, in which order? Commands and output. |
+          | **Cause** | What turned out to be the cause? |
+          | **Solution** | What did you change, and why? |
+          | **Verification** | Which test proves the problem is solved? |
+          | **AI used?** | Yes/no; link to the conversation in `docs/ai-provenance/` |
+          EOF
+
+            write cookbook/templates/test-report-template.md <<'EOF'
+          # Test report – <ID> <name>
+
+          | | |
+          |---|---|
+          | **Test ID** | e.g. T-CON-01 |
+          | **Requirement** | e.g. B5 / F9 |
+          | **Date / tester** | |
+          | **Environment** | VM / cluster / browser + versions |
+
+          ## What is tested
+          One sentence: which connection, function or behaviour.
+
+          ## How (reproducible)
+          ```bash
+          # commands or script (cookbook/scripts/...)
+          ```
+
+          ## Expected result
+
+          ## Actual result
+          Output, screenshot (`docs/screenshots/...`), log excerpt.
+
+          ## Verdict
+          Pass / Fail / Partly. If fail: link the troubleshooting entry.
+          EOF
+
+            write cookbook/templates/decision-record.md <<'EOF'
+          # Decision – <title>
+
+          | | |
+          |---|---|
+          | **Date** | |
+          | **Status** | Proposed / Accepted / Replaced |
+          | **Decided by** | |
+
+          ## Context
+          What has to be decided, and why now?
+
+          ## Options considered
+          | Option | Pros | Cons | Licence |
+          |---|---|---|---|
+          | | | | |
+
+          ## Decision
+          What was chosen.
+
+          ## Why
+          The reasons, linked to the requirements of the challenge.
+
+          ## Consequences
+          What does this mean for the rest of the work?
+          EOF
+
+            write docs/ai-provenance/README.md <<'EOF'
+          # AI provenance
+
+          AI may only be used for support (explanations, finding the cause of an error). No vibe coding.
+          The full conversation with every AI tool or agent is stored here and linked from the pull request.
+
+          ## Rules
+          - One file per conversation: `YYYY-MM-DD-<topic>.md` (or the export of the tool).
+          - Store the **complete** conversation, not a summary.
+          - This repository is public: never put IP addresses, passwords, keys, tokens, real configuration or personal data in a prompt.
+          - Record what you did with the answer and how you checked it.
+
+          ## Index
+
+          | Date | Tool | Topic | Used in (PR / step) |
+          |---|---|---|---|
+          | | | | |
+          EOF
+
+            keepdir docs/screenshots
+          }
+
+          # tools_readme -> tool register; branch-specific rows come from stdin.
+          tools_readme() {
+            {
+              cat <<'EOF'
+          # Tools
+
+          Register of every tool used. Only open-source tools, with the licence recorded.
+          Fill in the exact versions you used, so someone else can reproduce your work.
+
+          | Tool | Version | Licence | Why this tool? | Alternatives considered |
+          |---|---|---|---|---|
+          EOF
+              cat
+            } | write cookbook/tools/README.md
+          }
+
+          # Code and AI conventions (Mundiveo and Digital Twin briefs require these).
+          conventions_doc() {
+            write docs/conventions.md <<'EOF'
+          # Code and AI conventions
+
+          Agree these with the client and keep them up to date. Partners set strict rules for AI use.
+
+          ## AI use
+          - AI only as support: explanations, finding the cause of an error. No generated features ("vibe coding").
+          - Every PR contains an AI disclosure (see the PR template).
+          - Full conversations go into `docs/ai-provenance/`.
+          - No IP addresses, passwords, keys or real configuration in prompts.
+          - AI-generated code or results are checked, tested and understood by the author before merging.
+          - Agreed with the client on: _date_ — additional partner rules: _…_
+
+          ## Code
+          - You must be able to explain every line (code, Dockerfiles, YAML, scripts).
+          - Comments explain **why**, not only what.
+          - No secrets in the repository.
+
+          ## Way of working
+          - Work only in the GitHub repository, on feature branches.
+          - Every pull request is reviewed by someone other than the author.
+          - Nothing is pushed to Codeberg; the client does that after review.
+          - Ownership: you stay the owner of your code; add your name to the contributors list if you want.
+          EOF
+          }
+
+          # ---------------------------------------------------------------------------
+          # main – Baseline
+          # ---------------------------------------------------------------------------
+          scaffold_main() {
+            open_branch "$BASE"
+
+            # Replace GitHub's default one-line README, keep anything longer.
+            if [[ -f README.md ]] && [[ "$(grep -c . README.md || true)" -le 2 ]]; then
+              rm README.md
+            fi
+
+            write README.md <<'EOF'
+          # Challenge Cookbooks – Baseline
+
+          This repository holds the cookbooks for four challenges from Gilde Opleidingen (Gilde DevOps Solutions).
+          The `main` branch is the baseline: it explains the repository, the cookbook guideline and the shared rules.
+          Every challenge has its own branch, and **the README of that branch is the cookbook**.
+
+          ## Branches
+
+          | Branch | Challenge | Client | Difficulty | Duration |
+          |---|---|---|---|---|
+          | `main` | Baseline: overview, cookbook guideline, PR template | – | – | – |
+          | [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) | Mundiveo infrastructure: containers and Kubernetes test environment | Johan de Klijn | 8 | 10 weeks |
+          | [`mundiveo-frontend-users`](../../tree/mundiveo-frontend-users) | Mundiveo user interface: viewers, moderators, admins | Johan de Klijn | 6 | 10 weeks |
+          | [`mundiveo-frontend-creators`](../../tree/mundiveo-frontend-creators) | Mundiveo user interface: creator studio and advertiser console | Johan de Klijn | 6 | 10 weeks |
+          | [`bedrijfswiki`](../../tree/bedrijfswiki) | Knowledge retention and AI-supported company wiki for SMEs in Limburg | Pilot companies, Venlo | – | ~12 months (project plan) |
+          | [`digital-twinning`](../../tree/digital-twinning) | Digital Twin of the Community (Melick, municipality of Roerdalen) | Cor Snoeijs | 7 | 10 weeks |
+
+          Difficulty scale used in the briefs: 1–3 beginner, 4–7 advanced, 8 exam level, 9–10 above exam level.
+
+          ## Layout of every challenge branch
+
+          ```
+          README.md              <- the cookbook (sections 1-10 of the guideline)
+          cookbook/
+            scripts/             <- scripts used in the steps
+            tools/               <- tool register: version, licence, why chosen
+            templates/           <- step, test report, troubleshooting and decision templates
+          docs/
+            challenge-brief.md   <- the assignment, in English
+            ai-provenance/       <- full AI conversations
+            screenshots/         <- your own evidence, numbered
+            ...                  <- challenge-specific documentation
+          ```
+
+          ## The challenges in short
+
+          ### Mundiveo (two branches of work on one system)
+          Mundiveo is a European, open-source alternative to YouTube, built around privacy, transparency and digital sovereignty. The functional and technical designs are public at [jdeklijn/mundiveo-platform](https://github.com/jdeklijn/mundiveo-platform); a mock-up is on [mundiveo.com](https://mundiveo.com).
+
+          - **Infrastructure** – find out and test how the containers (interface, test API with PostgreSQL, MinIO object storage, FFmpeg video processor) work together in Kubernetes, inside your own Linux VM. Start with Docker and Compose, then move to a lightweight Kubernetes (k3s, minikube or kind). Deliver test reports, a runbook and an integration guide for the interface team.
+          - **User interface** – build the interface in React + TypeScript, Tailwind CSS and Video.js (Vite). Split here into two branches: *users* (viewers, moderators, admins) and *creators* (upload, studio, monetisation, advertisers).
+
+          The two teams depend on each other: the interface team hands over a container that serves static files and calls the API on the relative path `/api`; the infrastructure team hands back an integration guide (base URL, CORS, upload limit, timeouts, playback URLs, processing status). In week 7 they test together on the cluster.
+
+          ### Bedrijfswiki
+          A project plan (about 12 months) for SMEs in Limburg: capture company knowledge that now lives in people's heads, SharePoint, network drives and mailboxes, in a secure, locally hosted wiki. Governance (who may publish what) is expected to be the most important part. An AI assistant may only answer from validated wiki pages (RAG). Gilde Opleidingen develops lesson modules from it; funding through the SLIM subsidy is being considered.
+
+          ### Digital Twin of the Community
+          An open challenge for Melick (municipality of Roerdalen): bring information about initiatives, facilities and developments together from several sources, show it on a map or dashboard, and analyse it. You pitch your own solution to the client. Social value comes first; technology is the means. Predictions are optional: a well-founded insight is worth more than an unreliable forecast.
+
+          ## Rules for every branch
+          These combine the strictest rules from the four briefs.
+
+          - Work only in this GitHub repository: feature branches and pull requests, reviewed by someone other than the author.
+          - Every PR contains an AI disclosure ([PR template](.github/pull_request_template.md)); full AI conversations go into `docs/ai-provenance/`. No vibe coding.
+          - The repository is public: never put IP addresses, passwords, keys, real configuration or personal data in prompts, code or screenshots.
+          - You must be able to explain every line: code, Dockerfiles, YAML and scripts.
+          - Personal data (AVG/GDPR): tell the client which data is processed and why; use test, anonymised or fictional data.
+          - Open-source tools only, with the licence recorded in `cookbook/tools/README.md`.
+          - Nothing is pushed to Codeberg; the client does that after review.
+
+          ## Writing the cookbook
+          Follow the [cookbook guideline](docs/cookbook-guideline.md). The test for a finished cookbook: can a fellow student redo the work from it without extra explanation from the teacher?
+
+          ## Regenerating the structure
+          **Actions → Scaffold cookbook branches → Run workflow.** The workflow only creates files that are missing and never overwrites existing work. To regenerate a file, delete it on its branch and run the workflow again.
+          EOF
+
+            write docs/cookbook-guideline.md <<'EOF'
+          # Cookbook guideline
+
+          A cookbook is a technical manual that shows, step by step, what you did, why you did it and which evidence belongs to it. It is evidence of your own work for your portfolio, progress reviews and exams. A good cookbook lets someone else redo the assignment without extra explanation.
+
+          ## Goals
+          - **Step by step:** show the work in a logical order.
+          - **Reproducible:** someone else follows your steps and gets the same result.
+          - **Own evidence:** your own screenshots, configurations, logs and results.
+          - **Justified choices:** explain which tools you used and why.
+          - **Troubleshooting:** describe problems, causes, solutions and checks.
+          - **Supports assessment:** a teacher can see what you did, how and with what result.
+
+          ## Where
+          In the same repository as the project. In this repository the README of each challenge branch is the cookbook. Use clear file names, such as `01-openvpn.png`, `02-nmap-scan.png`, `firewall-config.txt`.
+
+          ## The ten sections
+
+          1. **Basic details** – project title, student name, programme and level, core task / work process (e.g. P2-K2-W1), type of lab, date, version.
+          2. **Introduction** – what you will do, the context, and the goal.
+          3. **Requirements** – tools, accounts, systems and exact versions someone needs to redo the work.
+          4. **Step-by-step plan** – the core. Every step has: number and title, action, exact command, own screenshot, and *why*.
+          5. **Analysis and findings** – explain what the information means, not only what you see.
+          6. **Problems and troubleshooting** – problem, investigation, solution, and the check that proves it is solved.
+          7. **Results** – a short, factual summary: what was delivered, what was relevant, was the goal reached, which test proves it.
+          8. **Security advice** – finding, risk, priority, measure.
+          9. **Conclusion and reflection** – using SMART and STARR.
+          10. **Appendices** – larger files and extra evidence in separate folders.
+
+          ## Writing a good step
+          - Start the title with a verb: Open, Install, Start, Configure, Connect, Scan, Analyse, Test, Check, Verify.
+          - Include the exact command as text, so it can be copied.
+          - Use only screenshots of your own environment and work.
+          - Explain briefly what the step does and why it is needed.
+
+          ## Control question
+          Can a fellow student follow my cookbook and redo the assignment without extra explanation from the teacher? If yes, the cookbook is clear and reproducible.
+          EOF
+
+            write .github/pull_request_template.md <<'EOF'
+          ## What does this PR do?
+          <!-- Short description. Link the requirement IDs (e.g. B5, F9) and the cookbook step. -->
+
+          ## How was it tested?
+          <!-- Commands, test report in docs/, screenshots in docs/screenshots/. -->
+
+          ## AI disclosure (required)
+          - [ ] No AI was used for this PR
+          - [ ] AI was used **only for support** (explanation, finding the cause of an error)
+            - Tool(s):
+            - What for:
+            - Conversation: `docs/ai-provenance/...`
+          - [ ] No IP addresses, passwords, keys, real configuration or personal data were shared with the AI
+          - [ ] I can explain every line in this PR
+
+          ## Checklist
+          - [ ] No secrets in the code or history
+          - [ ] Comments explain *why*
+          - [ ] Cookbook (README) updated
+          - [ ] New dependencies/tools added to `cookbook/tools/README.md` with licence
+          - [ ] Reviewer is not the author
+          EOF
+
+            close_branch "$BASE"
+          }
+
+          # ---------------------------------------------------------------------------
+          # mundiveo-infrastructure
+          # ---------------------------------------------------------------------------
+          scaffold_infra() {
+            local b="mundiveo-infrastructure"
+            open_branch "$b"
+
+            {
+              cat <<'EOF'
+          # Cookbook – Mundiveo infrastructure
+
+          ## 1. Basic details
+
+          | | |
+          |---|---|
+          | **Project title** | Mundiveo infrastructure |
+          | **Client** | Johan de Klijn (Mundiveo) |
+          | **Student name** | |
+          | **Programme and level** | |
+          | **Core task / work process** | |
+          | **Type of lab** | DevOps / Linux (Docker, Kubernetes) |
+          | **Date** | |
+          | **Version** | 0.1 |
+          | **Difficulty / duration** | 8 (exam level) / 10 weeks |
+
+          ## 2. Introduction
+
+          **What will I do?** Build and test, in my own Linux VM, how the Mundiveo containers work together: the interface, a test API with PostgreSQL, MinIO object storage and an FFmpeg video processor. I start with Docker and Docker Compose and then move the stack to a lightweight Kubernetes distribution.
+
+          **Context.** Mundiveo will run at OVHcloud in Kubernetes, with every component in its own pod. Networking there differs from a single server or Docker Compose: components find each other by service name, outside traffic enters through an ingress, and container addresses change on restart. Until this is tested, the developers build on assumptions. The real upload and processing code does not exist yet, so I work with a simple test version of that flow.
+
+          **Goal.** A tested and documented picture of how the containers work together in Kubernetes, so the interface team knows how to connect to it.
+
+          See [`docs/challenge-brief.md`](docs/challenge-brief.md) for the full assignment.
+
+          ## 3. Requirements
+
+          | Component | Version or status |
+          |---|---|
+          | Host laptop + hypervisor (own choice) | |
+          | Linux VM (8 GB RAM or more) | |
+          | Docker Engine + Docker Compose | |
+          | Lightweight Kubernetes: k3s / minikube / kind (choice in `docs/decisions/`) | |
+          | kubectl | |
+          | Ingress controller | |
+          | PostgreSQL (official image) | |
+          | MinIO (official image) | |
+          | FFmpeg | |
+          | OpenSSL (self-signed test certificate) | |
+          | Git + GitHub account | |
+
+          The VM and cluster are **not reachable from the internet** and contain **test data only**.
+
+          ## 4. Step-by-step plan
+
+          ### Requirement tracker
+
+          | Req | Requirement | Priority | Step(s) | Status |
+          |---|---|---|---|---|
+          | B1 | Linux VM, described so someone else can rebuild it | Must | 1 | |
+          | B2 | Own Dockerfiles for test API and FFmpeg processor; Compose file with PostgreSQL and MinIO; explain how containers reach each other | Must | 2–4 | |
+          | B3 | Lightweight Kubernetes running in the VM | Must | 5 | |
+          | B4 | Front-end, test API, database and object storage each in their own pod with their own service | Must | 6–7 | |
+          | B5 | Ingress: users reach the front-end, the front-end reaches the API (`/api`) | Must | 8 | |
+          | B6 | Database data and uploaded files survive a pod restart | Must | 6, 10 | |
+          | B7 | Test video converted by a separate FFmpeg processor and made available again, with visible status | Must | 9 | |
+          | B8 | Test report per connection | Must | 10 | |
+          | B9 | Integration guide for the front-end team | Must | 12 | |
+          | B10 | Failure behaviour: pod restart, failing processor, large upload, time-outs | Should | 11 | |
+          | B11 | Processor handles several videos at once | Should | 9 | |
+          | B12 | Basic log insight per pod | Could | | |
+          | B13 | Network policy: which pods may talk to which | Could | | |
+          | B14 | Database backup and restore | Could | | |
+          | B15 | Move to an OVHcloud test cluster when available | Could | | |
+
+          Technical rules that apply to every step: images as small as possible (multi-stage), `.dockerignore`, not running as root, no secrets in images; pods talk via service names, never IP addresses; configuration via ConfigMaps and Secrets; comment in every YAML file explaining **why** a setting was chosen; every test repeatable with commands or scripts.
+
+          ### Planning (guideline from the brief)
+
+          | Week | Focus | Result |
+          |---|---|---|
+          | 1–2 | Learn Docker by building: Dockerfiles and a Compose file | Working Compose stack you can explain |
+          | 3 | Set up the VM and install a lightweight Kubernetes | Test cluster running in the VM |
+          | 3–4 | First integration agreements with the interface team: API base URL, CORS, upload limits | Short note for the interface team |
+          | 4–6 | Move the stack to Kubernetes and test the connections | Test report per connection |
+          | 6–8 | Video processing as a separate job: upload, processing, status, failures, large uploads | Test report for the video pipeline |
+          | 7 | Joint test afternoon: the interface container on the cluster | What works and what does not |
+          | 9–10 | Documentation: integration guide, runbook, reflection | Delivery package |
+
+          ### Steps
+
+          EOF
+              step 1 "Install and document the Linux VM (B1)"
+              step 2 "Write the Dockerfile for the test API (B2)"
+              step 3 "Write the Dockerfile for the FFmpeg video processor (B2)"
+              step 4 "Run the stack with Docker Compose: PostgreSQL, MinIO and a temporary web server (B2)"
+              step 5 "Install the lightweight Kubernetes distribution (B3)"
+              step 6 "Deploy PostgreSQL and MinIO with persistent storage (B4, B6)"
+              step 7 "Deploy the test API and the front-end, each with a service (B4)"
+              step 8 "Configure the ingress with a self-signed certificate (B5)"
+              step 9 "Run the video processor as a Job or worker with CPU and memory limits (B7, B11)"
+              step 10 "Test every connection and write the test reports (B6, B8)"
+              step 11 "Test failure behaviour: pod restart, failing processor, large upload, time-outs (B10)"
+              step 12 "Write the integration guide and the runbook (B9)"
+              cookbook_tail
+            } | write README.md
+
+            common_files
+            conventions_doc
+
+            tools_readme <<'EOF'
+          | Hypervisor | | | | |
+          | Linux distribution (VM) | | | | |
+          | Docker Engine / Compose | | | | |
+          | k3s / minikube / kind | | | | |
+          | kubectl | | | | |
+          | Ingress controller | | | | |
+          | PostgreSQL | | | | |
+          | MinIO | | | | |
+          | FFmpeg | | | | |
+          | OpenSSL | | | | |
+          EOF
+
+            write docs/challenge-brief.md <<'EOF'
+          # Challenge brief – Mundiveo infrastructure
+
+          *English summary of the brief "Opdracht: Mundiveo infrastructuur" (Gilde Opleidingen). Client: Johan de Klijn. Difficulty 8 (exam level), 10 weeks.*
+
+          ## Background
+          More and more attention goes to software from European and open-source sources, as most everyday software comes from tech giants under US law. Mundiveo is an open-source, European alternative to YouTube with privacy and transparency as its starting points. You work as developers at Gilde DevOps Solutions. Mundiveo is in its start-up phase; the functional and technical designs are public on GitHub. The client is exploring cooperation with knowledge institutions for AI, recommendation systems and research into "AI slop", and has applied for NLnet funding (with further applications in Germany, the UK and France).
+
+          ## Problem
+          Mundiveo will not run on one server but as separate containers: the interface, the infrastructure (with the database connection) and a separate processor that converts uploaded videos into several qualities. At hosting partner OVHcloud these run in Kubernetes, each in its own pod. Networking works differently there than on a normal server or with Docker Compose: components find each other by service name, outside traffic comes in through an ingress, and container addresses change on restart.
+
+          Open questions: how does the interface reach the infrastructure? How does an uploaded video get to the processor and then to the player? What happens with large uploads and time-outs? Until tested, developers build on assumptions.
+
+          ## Goal
+          A tested and documented picture of how the Mundiveo containers (interface, infrastructure with database, video processor) work together in Kubernetes, so the interface can be built on it.
+
+          ## Out of scope
+          The real API logic (login, video endpoints, search, recommendations) and all AI features such as content moderation. You use a simple test API.
+
+          ## Conditions
+          1. No vibe coding: AI only for support; the full conversation is kept and delivered.
+          2. Explainable code and configuration: every line, including Dockerfiles, YAML and scripts.
+          3. Documentation and comments, because Mundiveo is open source.
+          4. Ownership: you keep ownership; your name can be listed as co-developer.
+          5. (Extra) Record your progress as content for the platform and YouTube.
+          6. Personal data (AVG/GDPR): inform the client which data is processed and why.
+          7. Partner rules on AI use go into the code conventions.
+          8. No sensitive data (IPs, passwords, keys, configuration) in AI conversations; they are stored in the public repository.
+
+          ## Technical requirements
+          1. Linux VM, hypervisor of your choice, 8 GB RAM or more (checked on the laptops).
+          2. Docker: own Dockerfiles; small images (multi-stage), `.dockerignore`, not root, no secrets.
+          3. Lightweight open-source Kubernetes (k3s, minikube or kind), choice justified; YAML in its own folder.
+          4. Pods communicate via service names, not IP addresses.
+          5. Ingress controller routing to the front-end and to the API (`/api`); a self-signed certificate is fine.
+          6. Persistent storage for PostgreSQL and object storage (MinIO in test, EU-hosted S3 in production).
+          7. FFmpeg as a Kubernetes Job or worker, with CPU and memory limits.
+          8. Configuration and secrets via ConfigMaps and Secrets; no secrets in the repo.
+          9. Reproducible tests via commands or scripts.
+          10. VM and cluster not reachable from the internet; test data only.
+          11. Open-source tools only, licence recorded.
+          12. GitHub only, branches and PRs reviewed by someone else; AI disclosure in each PR, conversations in `docs/ai-provenance/`; nothing to Codeberg.
+          13. README in the deploy folder, a runbook (start, stop, recover), and a *why* comment in every YAML.
+          14. (Could) Extensible: a new component, such as an AI service, can be added with a new manifest.
+
+          ## Requirements (needs analysis)
+          See the tracker in the cookbook (README, section 4), B1–B15.
+
+          ## Integration guide (B9) must cover
+          API base URL used by the front-end, CORS set-up, upload limit and time-outs, how video playback URLs are built, how the front-end requests processing status, and how anyone starts the environment locally.
+
+          ## Resources
+          - https://github.com/jdeklijn/mundiveo-platform (technical design, sections 1 and 2)
+          - https://mundiveo.com
+          - Docker, Kubernetes and chosen distribution documentation; OVHcloud Managed Kubernetes documentation
+          - Official PostgreSQL and MinIO images and documentation; FFmpeg documentation
+
+          ## Assessment
+          With the official assessment form issued by SPL for the exam.
+          EOF
+
+            write docs/integration-guide.md <<'EOF'
+          # Integration guide for the interface team (B9)
+
+          Status: draft – version 0.1
+
+          ## 1. API base URL
+          The interface calls the API on the relative path `/api`, so the same container works behind Docker Compose and behind the Kubernetes ingress.
+
+          | Environment | Front-end URL | API URL |
+          |---|---|---|
+          | Docker Compose | | |
+          | Kubernetes (VM) | | |
+
+          ## 2. CORS
+          How CORS is set up, and why.
+
+          ## 3. Upload limit and time-outs
+          | Setting | Value | Where it is set | Why |
+          |---|---|---|---|
+          | Max upload size | | ingress / API | |
+          | Request time-out | | | |
+          | Proxy body / read time-outs | | | |
+
+          ## 4. Playback URLs
+          How a playback URL for a processed video is built.
+
+          ## 5. Processing status
+          How the front-end requests the status of an upload (endpoint, possible values, polling interval).
+
+          ## 6. Starting the environment locally
+          ```bash
+          # step-by-step commands
+          ```
+
+          ## 7. Known limitations
+          EOF
+
+            write docs/runbook.md <<'EOF'
+          # Runbook – Mundiveo test environment
+
+          ## Start
+          ```bash
+          ```
+
+          ## Stop
+          ```bash
+          ```
+
+          ## Status and logs
+          ```bash
+          ```
+
+          ## Recover
+
+          | Situation | Symptom | Action | Check |
+          |---|---|---|---|
+          | Pod restarts / crash loop | | | |
+          | Database data lost | | Restore backup (B14) | |
+          | Video processor job failed | | | |
+          | Ingress unreachable | | | |
+          | Certificate expired | | | |
+          EOF
+
+            write docs/test-reports/README.md <<'EOF'
+          # Test reports
+
+          One report per connection (B8) and per failure test (B10). Use `cookbook/templates/test-report-template.md`.
+
+          | ID | Connection / behaviour | Requirement | Report | Result |
+          |---|---|---|---|---|
+          | T-CON-01 | Ingress → front-end | B5 | | |
+          | T-CON-02 | Ingress → API (`/api`) | B5 | | |
+          | T-CON-03 | API → PostgreSQL (service name) | B4 | | |
+          | T-CON-04 | API → MinIO (service name) | B4 | | |
+          | T-CON-05 | Upload → video processor | B7 | | |
+          | T-CON-06 | Processor → MinIO (converted files) | B7 | | |
+          | T-CON-07 | Player → playback URL | B7 | | |
+          | T-PER-01 | Data survives PostgreSQL pod restart | B6 | | |
+          | T-PER-02 | Files survive MinIO pod restart | B6 | | |
+          | T-FAIL-01 | Pod restart during a request | B10 | | |
+          | T-FAIL-02 | Processor fails | B10 | | |
+          | T-FAIL-03 | Large upload | B10 | | |
+          | T-FAIL-04 | Time-outs | B10 | | |
+          | T-LOAD-01 | Several videos at once | B11 | | |
+          EOF
+
+            write docs/decisions/README.md <<'EOF'
+          # Decisions
+
+          Every choice you must justify gets a decision record (`cookbook/templates/decision-record.md`).
+
+          | # | Decision | Status | File |
+          |---|---|---|---|
+          | D1 | Hypervisor | | |
+          | D2 | Kubernetes distribution (k3s / minikube / kind) | | |
+          | D3 | Ingress controller | | |
+          | D4 | Video processor as Job or worker | | |
+          | D5 | Persistent storage approach | | |
+          EOF
+
+            close_branch "$b"
+          }
+
+          # ---------------------------------------------------------------------------
+          # Shared for both front-end branches
+          # ---------------------------------------------------------------------------
+          frontend_brief() {
+            # $1 = scope paragraph for this branch
+            {
+              cat <<'EOF'
+          # Challenge brief – Mundiveo user interface
+
+          *English summary of the brief "Opdracht: Mundiveo platform" (Gilde Opleidingen). Client: Johan de Klijn. Difficulty 6 (advanced), 10 weeks.*
+
+          EOF
+              printf '%s\n\n' "$1"
+              cat <<'EOF'
+          ## Background
+          Mundiveo is an open-source, European alternative to YouTube with privacy and transparency as its starting points. You work as developers at Gilde DevOps Solutions. The design and technology are described, but the user interface does not exist yet: you build it.
+
+          ## Problem
+          Watching, uploading or advertising on video almost always happens on platforms of large US tech companies, designed to collect as much attention and data as possible. Viewers do not know why a video is recommended or what data is kept. Creators do not know how decisions about visibility and income are made. Advertisers cannot predict what a campaign will cost, because the price comes from a bidding system.
+
+          Alternatives exist but fall short on ease of use: some are powerful but feel unfinished, others look outdated. Mundiveo wants to change that with an interface that works well for viewers, creators and advertisers, and that shows what the platform does: why a video is recommended, which choices you have about your data, and for advertisers what a campaign costs beforehand and delivered afterwards. AI-generated content and scams should be prevented as much as possible; privacy (AVG/GDPR) comes first.
+
+          ## Goal
+          A working user interface for Mundiveo. The mock-up on mundiveo.com is inspiration; it shows all roles on one page with a role picker for the demo. In the real product the login decides which screens someone sees.
+
+          ## Conditions
+          1. No vibe coding: AI only for support; the full conversation is kept and delivered.
+          2. Explainable code: you can explain every statement.
+          3. Documentation and comments, because Mundiveo is open source.
+          4. Ownership: you keep ownership; your name can be listed as co-developer.
+          5. (Extra) Record your progress as content.
+          6. Personal data (AVG/GDPR): inform the client which data is processed and why.
+          7. Partner rules on AI use go into the code conventions.
+          8. No sensitive data in AI conversations; they are stored in the public repository.
+
+          ## Technical requirements
+          1. Recommended stack: React with TypeScript, Tailwind CSS and Video.js, built with Vite.
+          2. The database design (ERD) is in the GitHub repo under `docs/technical_design`; read the full technical design.
+          3. Container: a Dockerfile builds the app and serves it as static files; handed over to the infrastructure team.
+          4. API address: relative path `/api`, so the same container works in Docker Compose and behind the Kubernetes ingress. Environment-specific settings are not baked into the build.
+          5. API contract: endpoints from the technical design; all API calls go through one layer, so a mock API can later be replaced by the real API without rework.
+          6. Authentication: only Mundiveo's own login and registration endpoints, no external auth SDK.
+          7. No external services for visitors: no CDNs, external fonts, analytics or trackers; fonts and icons are self-hosted.
+          8. Accessibility: aim for WCAG 2.2 level AA (semantic HTML, keyboard use, contrast, correct ARIA labels). Text size works through `rem`, not CSS zoom.
+          9. Multilingual: all texts in translation files from the database; no hard-coded text in components.
+          10. Quality: TypeScript strict mode, ESLint and Prettier, tests for the key components.
+          11. Security: OWASP Top 10. User content (comments, titles) is never rendered as raw HTML (XSS). No secrets in the repo; dependency scans (e.g. `npm audit`).
+          12. Licences: code under AGPL-3.0; every new dependency checked for a compatible licence and recorded.
+          13. GitHub only, feature branches and PRs reviewed by someone else; AI disclosure in each PR; conversations in `docs/ai-provenance/`; nothing to Codeberg.
+          14. TSDoc/JSDoc on components and functions, plus an interface README (start-up and folder structure).
+
+          ## Requirements (needs analysis)
+          Priority: Must / Should / Could.
+
+          | Nr | Requirement | Priority |
+          |---|---|---|
+          | F1 | Top bar with logo, search field and settings for language, theme and text size, as in the mock-up | Must |
+          | F2 | Responsive: mobile, tablet and desktop | Must |
+          | F3 | Dark and light theme; the choice is remembered | Must |
+          | F4 | Text size adjustable by the user | Must |
+          | F5 | Multilingual: at least English and Dutch (Must); German, French and Spanish (Could) | Must / Could |
+          | F6 | Screens and actions depend on the role of the logged-in user | Must |
+          | F7 | Homepage with trending videos; visitors can watch without logging in and get a message when liking or saving | Must |
+          | F8 | Search on title, tags and description | Must |
+          | F9 | Register and log in; registration clearly states which data is stored and why | Must |
+          | F10 | Watch page with player (quality choice), title, views, like, comment, share, report ("this is AI slop") and follow | Must |
+          | F11 | Post and show comments | Must |
+          | F12 | "Up next" list with the reason for each recommendation ("Because you watched …") | Must |
+          | F13 | Creator uploads a video (drag or select) with progress and status (processing/live), plus title, description, thumbnail, ad slots and tags | Must |
+          | F14 | Studio dashboard with key figures, views chart and video list with status | Should |
+          | F15 | Monetisation settings as a screen with switches, marked Phase 2 and not functional | Should |
+          | F16 | Advertiser console prototype: campaign list, create campaign (budget, period, category targeting, upload creative) and report (impressions, completion, spend). No real payments | Should |
+          | F17 | Review queue for moderators with filters (videos, comments, copyright claims) and the actions approve, remove and escalate | Should |
+          | F18 | Admin overview with user management and platform settings | Could |
+
+          ## Resources
+          - https://github.com/jdeklijn/mundiveo-platform
+          - https://mundiveo.com
+          - YouTube, Vimeo, Dailymotion (for reference)
+
+          ## Assessment
+          With the official assessment form issued by SPL for the exam.
+          EOF
+            } | write docs/challenge-brief.md
+          }
+
+          frontend_docs() {
+            write docs/accessibility.md <<'EOF'
+          # Accessibility – WCAG 2.2 level AA
+
+          | Check | How tested | Result | Notes |
+          |---|---|---|---|
+          | Semantic HTML (landmarks, headings, lists, buttons vs links) | | | |
+          | Everything works with the keyboard; visible focus | | | |
+          | Focus not hidden behind sticky elements (2.4.11) | | | |
+          | Colour contrast ≥ 4.5:1 text, ≥ 3:1 UI, in light and dark theme | | | |
+          | Correct ARIA labels on icon buttons and the player | | | |
+          | Text size via `rem`; layout holds at 200 % | | | |
+          | Target size at least 24×24 px (2.5.8) | | | |
+          | Forms: labels, error messages, no re-entering data (3.3.7) | | | |
+          | Captions / subtitles option in the player | | | |
+          | `lang` attribute follows the chosen language | | | |
+          EOF
+
+            write docs/dependencies.md <<'EOF'
+          # Dependencies and licences
+
+          The code is licensed under **AGPL-3.0**. Every new dependency is checked for a compatible licence before it is added.
+
+          | Package | Version | Licence | AGPL-3.0 compatible? | Why needed | Added in PR |
+          |---|---|---|---|---|---|
+          | react | | | | | |
+          | typescript | | | | | |
+          | vite | | | | | |
+          | tailwindcss | | | | | |
+          | video.js | | | | | |
+
+          ## Dependency scans
+
+          | Date | Command | Findings | Action |
+          |---|---|---|---|
+          | | `npm audit` | | |
+          EOF
+
+            write docs/test-reports/README.md <<'EOF'
+          # Test reports
+
+          Component tests, accessibility checks, security checks and integration tests with the infrastructure cluster.
+          Use `cookbook/templates/test-report-template.md`.
+
+          | ID | What | Requirement | Report | Result |
+          |---|---|---|---|---|
+          | | | | | |
+          EOF
+          }
+
+          frontend_tools() {
+            tools_readme <<'EOF'
+          | Node.js / npm | | | | |
+          | Vite | | | | |
+          | React | | | | |
+          | TypeScript (strict) | | | | |
+          | Tailwind CSS | | | | |
+          | Video.js | | | | |
+          | ESLint | | | | |
+          | Prettier | | | | |
+          | Test runner | | | | |
+          | Docker (static file server image) | | | | |
+          EOF
+          }
+
+          # ---------------------------------------------------------------------------
+          # mundiveo-frontend-users
+          # ---------------------------------------------------------------------------
+          scaffold_frontend_users() {
+            local b="mundiveo-frontend-users"
+            open_branch "$b"
+
+            {
+              cat <<'EOF'
+          # Cookbook – Mundiveo user interface: users
+
+          ## 1. Basic details
+
+          | | |
+          |---|---|
+          | **Project title** | Mundiveo user interface – viewers, moderators and admins |
+          | **Client** | Johan de Klijn (Mundiveo) |
+          | **Student name** | |
+          | **Programme and level** | |
+          | **Core task / work process** | |
+          | **Type of lab** | Front-end development (React, TypeScript) |
+          | **Date** | |
+          | **Version** | 0.1 |
+          | **Difficulty / duration** | 6 (advanced) / 10 weeks |
+
+          ## 2. Introduction
+
+          **What will I do?** Build the part of the Mundiveo interface that viewers, moderators and admins use: top bar and settings, homepage, search, registration and login, watch page with comments and "up next", moderation queue and admin overview.
+
+          **Context.** Mundiveo is a European, open-source alternative to YouTube where privacy and transparency come first. The design and technology exist, but there is no interface yet. The same app is built on two branches: this one (users) and `mundiveo-frontend-creators` (upload, studio, monetisation, advertisers). Shared parts (F1–F6, Dockerfile, API layer) are agreed between both.
+
+          **Goal.** A working, accessible and multilingual interface that shows users what the platform does: why a video is recommended and what happens with their data.
+
+          See [`docs/challenge-brief.md`](docs/challenge-brief.md) for the full assignment.
+
+          ## 3. Requirements
+
+          | Component | Version or status |
+          |---|---|
+          | Node.js / npm | |
+          | Vite | |
+          | React + TypeScript (strict mode) | |
+          | Tailwind CSS | |
+          | Video.js | |
+          | ESLint + Prettier | |
+          | Test runner | |
+          | Docker | |
+          | Mundiveo technical design (`docs/technical_design` in the Mundiveo repo) | Read |
+          | Git + GitHub account | |
+
+          ## 4. Step-by-step plan
+
+          ### Requirement tracker
+
+          | Req | Requirement | Priority | Step(s) | Status |
+          |---|---|---|---|---|
+          | F1 | Top bar with logo, search and settings for language, theme and text size | Must (shared) | 4 | |
+          | F2 | Responsive: mobile, tablet, desktop | Must (shared) | 5 | |
+          | F3 | Dark and light theme, choice remembered | Must (shared) | 4 | |
+          | F4 | Text size adjustable by the user | Must (shared) | 4 | |
+          | F5 | English and Dutch (Must); German, French, Spanish (Could) | Must / Could (shared) | 3 | |
+          | F6 | Screens and actions depend on the role | Must (shared) | 6 | |
+          | F7 | Homepage with trending videos; visitors watch without login, get a message on like/save | Must | 7 | |
+          | F8 | Search on title, tags and description | Must | 8 | |
+          | F9 | Register and log in, with a clear statement of which data is stored and why | Must | 9 | |
+          | F10 | Watch page: player with quality choice, title, views, like, comment, share, report AI slop, follow | Must | 10 | |
+          | F11 | Post and show comments | Must | 10 | |
+          | F12 | "Up next" list with the reason for each recommendation | Must | 10 | |
+          | F17 | Moderator review queue with filters and approve / remove / escalate | Should | 11 | |
+          | F18 | Admin overview with user management and platform settings | Could | 11 | |
+
+          Technical rules for every step: API only through one layer on `/api`; own login endpoints, no external auth SDK; no CDNs, external fonts, analytics or trackers; WCAG 2.2 AA; no hard-coded text; user content never as raw HTML; TSDoc on components and functions; AGPL-3.0-compatible dependencies only.
+
+          ### Steps
+
+          EOF
+              step 1 "Set up the project: Vite, React, TypeScript strict, Tailwind, ESLint, Prettier"
+              step 2 "Build the API layer with a mock API on /api"
+              step 3 "Load translations from the database and remove all hard-coded text (F5)"
+              step 4 "Build the top bar with language, theme and text-size settings (F1, F3, F4)"
+              step 5 "Make the layout responsive (F2)"
+              step 6 "Build role-based routing and screens (F6)"
+              step 7 "Build the homepage with trending videos (F7)"
+              step 8 "Build search on title, tags and description (F8)"
+              step 9 "Build registration and login with the data statement (F9)"
+              step 10 "Build the watch page with Video.js, comments and up next (F10, F11, F12)"
+              step 11 "Build the moderator queue and admin overview (F17, F18)"
+              step 12 "Write the Dockerfile and hand the container to the infrastructure team"
+              step 13 "Test components, accessibility and security"
+              cookbook_tail
+            } | write README.md
+
+            common_files
+            conventions_doc
+            frontend_tools
+            frontend_brief "**Scope of this branch:** viewers, moderators and admins – F1–F12, F17 and F18. Shared items F1–F6 and the technical requirements are coordinated with \`mundiveo-frontend-creators\`."
+            frontend_docs
+
+            write docs/privacy-data.md <<'EOF'
+          # Personal data register (AVG/GDPR) – users
+
+          Shared with the client. Also the basis for the statement at registration (F9).
+
+          | Data | Why needed | Where stored | Retention | Shown to the user at |
+          |---|---|---|---|---|
+          | Account (e-mail, username, password hash) | | | | Registration |
+          | Language, theme, text size | | Browser / account | | Settings |
+          | Watch history (for "Because you watched …") | | | | |
+          | Likes, saved videos, follows | | | | |
+          | Comments | | | | |
+          | Reports (AI slop) | | | | |
+
+          No analytics, trackers or external services are loaded for visitors.
+          EOF
+
+            close_branch "$b"
+          }
+
+          # ---------------------------------------------------------------------------
+          # mundiveo-frontend-creators
+          # ---------------------------------------------------------------------------
+          scaffold_frontend_creators() {
+            local b="mundiveo-frontend-creators"
+            open_branch "$b"
+
+            {
+              cat <<'EOF'
+          # Cookbook – Mundiveo user interface: creators
+
+          ## 1. Basic details
+
+          | | |
+          |---|---|
+          | **Project title** | Mundiveo user interface – creator studio and advertiser console |
+          | **Client** | Johan de Klijn (Mundiveo) |
+          | **Student name** | |
+          | **Programme and level** | |
+          | **Core task / work process** | |
+          | **Type of lab** | Front-end development (React, TypeScript) |
+          | **Date** | |
+          | **Version** | 0.1 |
+          | **Difficulty / duration** | 6 (advanced) / 10 weeks |
+
+          ## 2. Introduction
+
+          **What will I do?** Build the part of the Mundiveo interface for creators and advertisers: video upload with progress and processing status, studio dashboard, monetisation settings (Phase 2, not functional) and an advertiser console prototype.
+
+          **Context.** Creators on large platforms do not know how decisions about visibility and income are made, and advertisers cannot predict campaign costs because prices come from bidding. Mundiveo wants this transparent. The same app is built on two branches: this one (creators) and `mundiveo-frontend-users`. Shared parts (F1–F6, Dockerfile, API layer) are agreed between both. The upload flow depends on the infrastructure team (upload limit, time-outs, processing status).
+
+          **Goal.** A working creator and advertiser interface where costs, status and results are clear beforehand and afterwards.
+
+          See [`docs/challenge-brief.md`](docs/challenge-brief.md) for the full assignment.
+
+          ## 3. Requirements
+
+          | Component | Version or status |
+          |---|---|
+          | Node.js / npm | |
+          | Vite | |
+          | React + TypeScript (strict mode) | |
+          | Tailwind CSS | |
+          | Video.js | |
+          | ESLint + Prettier | |
+          | Test runner | |
+          | Docker | |
+          | Integration guide from `mundiveo-infrastructure` | |
+          | Git + GitHub account | |
+
+          ## 4. Step-by-step plan
+
+          ### Requirement tracker
+
+          | Req | Requirement | Priority | Step(s) | Status |
+          |---|---|---|---|---|
+          | F1–F6 | Shared shell: top bar, responsive, theme, text size, languages, roles | Must (shared) | 1 | |
+          | F13 | Upload (drag or select) with progress and status (processing/live), title, description, thumbnail, ad slots, tags | Must | 2–3 | |
+          | F14 | Studio dashboard with key figures, views chart and video list with status | Should | 4 | |
+          | F15 | Monetisation settings with switches, marked Phase 2, not functional | Should | 5 | |
+          | F16 | Advertiser console: campaign list, create campaign (budget, period, category targeting, creative upload), report (impressions, completion, spend). No real payments | Should | 6 | |
+
+          Technical rules for every step: API only through one layer on `/api`; own login endpoints, no external auth SDK; no CDNs, external fonts, analytics or trackers; WCAG 2.2 AA; no hard-coded text; user content never as raw HTML; TSDoc on components and functions; AGPL-3.0-compatible dependencies only.
+
+          ### Steps
+
+          EOF
+              step 1 "Align the shared shell with the users branch (F1–F6)"
+              step 2 "Build the upload flow with drag-and-drop and progress (F13)"
+              step 3 "Show the processing status from the API (F13)"
+              step 4 "Build the studio dashboard (F14)"
+              step 5 "Build the monetisation settings screen, marked Phase 2 (F15)"
+              step 6 "Build the advertiser console prototype (F16)"
+              step 7 "Test the upload flow on the infrastructure cluster (joint test, week 7)"
+              step 8 "Test components, accessibility and security"
+              cookbook_tail
+            } | write README.md
+
+            common_files
+            conventions_doc
+            frontend_tools
+            frontend_brief "**Scope of this branch:** creators and advertisers – F13–F16. Shared items F1–F6 and the technical requirements are coordinated with \`mundiveo-frontend-users\`."
+            frontend_docs
+
+            write docs/privacy-data.md <<'EOF'
+          # Personal data register (AVG/GDPR) – creators and advertisers
+
+          Shared with the client.
+
+          | Data | Why needed | Where stored | Retention | Shown to the user at |
+          |---|---|---|---|---|
+          | Uploaded videos and thumbnails | | | | Upload |
+          | Video metadata (title, description, tags, ad slots) | | | | Upload |
+          | Channel statistics (views, key figures) | | | | Studio |
+          | Advertiser account and company details | | | | Console |
+          | Campaign settings and creatives | | | | Console |
+          | Campaign reports (impressions, completion, spend) | | | | Console |
+
+          No real payments are processed in this prototype.
+          EOF
+
+            close_branch "$b"
+          }
+
+          # ---------------------------------------------------------------------------
+          # bedrijfswiki
+          # ---------------------------------------------------------------------------
+          scaffold_bedrijfswiki() {
+            local b="bedrijfswiki"
+            open_branch "$b"
+
+            {
+              cat <<'EOF'
+          # Cookbook – Bedrijfswiki (company wiki)
+
+          ## 1. Basic details
+
+          | | |
+          |---|---|
+          | **Project title** | Knowledge retention and AI-supported company wiki for SMEs in Limburg |
+          | **Client** | Pilot companies (Venlo), with Gilde Opleidingen |
+          | **Student name** | |
+          | **Programme and level** | |
+          | **Core task / work process** | |
+          | **Type of lab** | Knowledge management / Linux / security |
+          | **Date** | |
+          | **Version** | 0.1 |
+          | **Project duration** | ~12 months (indicative) |
+
+          ## 2. Introduction
+
+          **What will I do?** Help build a reproducible method with which SMEs capture, manage and use their knowledge safely: inventory critical knowledge, select and install a wiki, set up governance and security, and make the wiki a reliable source for AI.
+
+          **Context.** Much company knowledge is in employees' heads, spread over SharePoint, network drives and mailboxes, poorly documented and lost when people leave. There is also a gap between what students learn and what companies need. At the same time companies want to feed AI systems with reliable company knowledge, which requires a structured knowledge base.
+
+          **Goal.** A working, locally hosted company wiki with a governance process, an AVG and security framework, and an AI assistant that only answers from validated pages.
+
+          See [`docs/challenge-brief.md`](docs/challenge-brief.md) for the full project plan.
+
+          ## 3. Requirements
+
+          | Component | Version or status |
+          |---|---|
+          | Server / VM for local (on-premises) hosting | |
+          | Wiki platform (choice in `docs/platform-selection.md`) | |
+          | Identity provider for SSO + MFA | |
+          | Backup solution | |
+          | Local language model / RAG tooling | |
+          | Interview guide and consent | |
+          | Git + GitHub account | |
+
+          Note: the plan requires knowledge to be stored **locally (outside the cloud)**. Cloud-only options in the long list (SharePoint, Copilot, Confluence Cloud) must be checked against this.
+
+          ## 4. Step-by-step plan
+
+          ### Work package tracker
+
+          | WP | Work package | Result | Step(s) | Status |
+          |---|---|---|---|---|
+          | WP1 | Inventory | Knowledge map, process map, priority list per company | 1–2 | |
+          | WP2 | Wiki platform | Working company wiki | 3–5 | |
+          | WP3 | Governance and data quality | Roles, review workflow, page metadata, KPIs | 5–6 | |
+          | WP4 | Cybersecurity and privacy | Classification, AVG rules, technical measures | 7 | |
+          | WP5 | AI application | AI that answers only from validated wiki content (RAG) | 8 | |
+          | WP6 | Education | Lesson modules and student assignments | 9 | |
+          | – | Evaluation | KPI measurement, lessons learned | 10 | |
+
+          ### Steps
+
+          EOF
+              step 1 "Interview management and key employees (WP1)"
+              step 2 "Inventory existing documentation and analyse the risk of knowledge loss (WP1)"
+              step 3 "Compare wiki platforms against the selection criteria (WP2)"
+              step 4 "Install the chosen wiki on local hosting (WP2)"
+              step 5 "Configure roles and permissions (WP2, WP3)"
+              step 6 "Set up the review workflow and required page metadata (WP3)"
+              step 7 "Configure classification, MFA/SSO, logging, backups and encryption (WP4)"
+              step 8 "Connect an AI assistant that answers only from validated pages (WP5)"
+              step 9 "Develop a lesson module or student assignment (WP6)"
+              step 10 "Measure the KPIs and evaluate the pilot"
+              cookbook_tail
+            } | write README.md
+
+            common_files
+
+            tools_readme <<'EOF'
+          | Wiki platform | | | | Confluence, MediaWiki, BookStack, SharePoint KB, Copilot + SharePoint |
+          | Operating system (server) | | | | |
+          | Identity provider (SSO/MFA) | | | | |
+          | Backup tool | | | | |
+          | Local language model | | | | |
+          | RAG / search component | | | | |
+          EOF
+
+            write docs/challenge-brief.md <<'EOF'
+          # Challenge brief – Bedrijfswiki
+
+          *English summary of the project plan "Kennisborging en AI-ondersteunde Bedrijfswiki voor MKB Limburg" (Venlo, 4 June 2026).*
+
+          ## Frame
+          Knowledge management; AI and wiki adoption in SMEs; cybersecurity and privacy (AVG/GDPR); course development (Gilde Opleidingen); governance and data quality; a subsidy project (e.g. the SLIM scheme); possible cooperation with a knowledge partner such as Zeroplex (Venlo).
+
+          ## Objective
+          Develop and implement a secure, company-focused knowledge wiki at the participating companies, where:
+          - company-specific knowledge is retained;
+          - employees record and reuse knowledge;
+          - AI applications safely use validated knowledge;
+          - privacy and cybersecurity are part of the design from the start;
+          - Gilde Opleidingen develops teaching modules for courses and lifelong-learning tracks;
+          - the architecture is maintainable and updatable in the future (commercial use is an open question);
+          - the solution can be deployed and maintained at different companies.
+
+          ## Why
+          Knowledge sits in employees' heads; is spread over SharePoint, network drives and mailboxes; is poorly documented; and is hard to transfer when staff leave. There is also a gap between what students learn and what companies need. Meanwhile, AI needs reliable company knowledge, which requires a structured knowledge base.
+
+          ## Goals
+          **Main goal:** a reproducible method with which SMEs record, manage and use their knowledge safely.
+
+          - **Organisation:** capture critical knowledge, reduce knowledge loss, speed up onboarding.
+          - **Technology:** implement a company wiki, set up roles and rights, connect to existing systems where possible.
+          - **Security and privacy:** AVG-proof set-up, information classification, access control, logging and audit trail, **stored locally (outside the cloud)**.
+          - **Education:** teaching material, practical cases for students, a "Knowledge Management & AI" track for students and employees.
+
+          ## Parties
+          Four pilot companies; Gilde Opleidingen (education development); a knowledge institution (data and AI expertise); a subsidy partner (to be decided).
+
+          ## Work packages
+          1. **Inventory** – interviews with management and key staff, inventory of existing documentation, risk analysis of knowledge loss. Result per company: knowledge map, process map, priority list.
+          2. **Wiki platform** – select and implement. Options: Confluence, MediaWiki, BookStack, SharePoint Knowledge Base, an AI-enabled solution (e.g. Copilot + SharePoint). Criteria: ease of use, cost, AI integration, AVG compliance, rights structure. Result: a working wiki.
+          3. **Governance and data quality** – probably the most important part, because many wikis fail when everyone may post everything. Roles: knowledge owner (content), reviewer (correctness), wiki administrator (technical), end user (reads and uses). Process: author writes → status "Concept" → reviewer checks → owner approves → published → yearly review. Every page has author, owner, last review date, validity period and sources. KPIs: % validated articles, % articles older than 12 months, usage, search-result satisfaction.
+          4. **Cybersecurity and privacy** – classification: Public, Internal (employees only), Confidential (department), Highly confidential (authorised staff only). Do not store: personnel files, medical data, salary information. May store: procedures, work instructions, process knowledge, technical documentation. Measures: MFA, SSO, rights management, logging, backup policy, encryption.
+          5. **AI application** – make the wiki a reliable AI source: employee chatbot, search assistant, process support, onboarding assistant. Principle: **AI may only answer from validated wiki information**, giving a controlled Retrieval Augmented Generation (RAG) environment.
+          6. **Education** – modules: (1) knowledge management in organisations, (2) AI and company knowledge, (3) cybersecurity and AVG, (4) data governance, (5) practical project company wiki. Student assignments: knowledge inventory, process descriptions, data-quality checks, wiki content, security audits.
+
+          ## Funding
+          The SLIM scheme fits (learning organisation, knowledge development, lifelong learning, staff training); fundable parts: learning track, knowledge retention, process improvement, training. Other options: MIT, Limburg digitalisation schemes (Province of Limburg / LIOF), EU Interreg, LLO-Katalysator, branch associations, RIF.
+
+          ## Planning (indicative)
+          | Phase | Duration |
+          |---|---|
+          | Initiation | 1 month |
+          | Inventory | 2 months |
+          | Design wiki and governance | 2 months |
+          | Implementation | 3 months |
+          | Pilot | 3 months |
+          | Education integration | 2 months |
+          | Evaluation and scale-up | 1 month |
+
+          Total about 12 months (the phases overlap).
+
+          ## Expected results
+          1. Operational company wikis. 2. A standardised governance process. 3. An AVG and cybersecurity framework. 4. An AI-ready knowledge environment. 5. A lesson module for Gilde Opleidingen. 6. A handbook "Knowledge management for SMEs". 7. A repeatable approach for future companies.
+          EOF
+
+            write docs/inventory/README.md <<'EOF'
+          # Inventory (WP1)
+
+          One section per pilot company. Interview notes stay anonymised; no personal data in this repository.
+
+          ## Company 1
+
+          ### Knowledge map
+          | Knowledge area | Held by (role) | Where documented | Risk if lost | Priority |
+          |---|---|---|---|---|
+          | | | | | |
+
+          ### Process map
+          | Process | Steps | Knowledge needed | Documented? |
+          |---|---|---|---|
+          | | | | |
+
+          ### Priority list
+          1.
+
+          ## Company 2
+
+          ## Company 3
+
+          ## Company 4
+          EOF
+
+            write docs/platform-selection.md <<'EOF'
+          # Platform selection (WP2)
+
+          Score 1–5 per criterion. "Local hosting" is a hard requirement from the plan.
+
+          | Criterion | Weight | Confluence | MediaWiki | BookStack | SharePoint KB | Copilot + SharePoint |
+          |---|---|---|---|---|---|---|
+          | Local hosting possible (hard requirement) | must | | | | | |
+          | Ease of use | | | | | | |
+          | Cost | | | | | | |
+          | AI integration | | | | | | |
+          | AVG compliance | | | | | | |
+          | Rights structure | | | | | | |
+          | Open source / licence | | | | | | |
+          | **Total** | | | | | | |
+
+          **Decision:** _see `cookbook/templates/decision-record.md`_
+          EOF
+
+            write docs/governance.md <<'EOF'
+          # Governance and data quality (WP3)
+
+          ## Roles
+          | Role | Responsibility | Who (per company) |
+          |---|---|---|
+          | Knowledge owner | Responsible for content | |
+          | Reviewer | Checks correctness | |
+          | Wiki administrator | Technical management | |
+          | End user | Reads and uses knowledge | |
+
+          ## Publication workflow
+          1. Author writes the article.
+          2. Status becomes **Concept**.
+          3. Reviewer checks it.
+          4. Knowledge owner approves it.
+          5. Published.
+          6. Yearly review.
+
+          How this is configured in the chosen platform:
+
+          ## Required page metadata
+          Author · Owner · Last review date · Validity period · Sources
+
+          ## KPIs
+          | KPI | How measured | Target | Measurement |
+          |---|---|---|---|
+          | % validated articles | | | |
+          | % articles older than 12 months | | | |
+          | Usage | | | |
+          | Search-result satisfaction | | | |
+          EOF
+
+            write docs/security-privacy.md <<'EOF'
+          # Cybersecurity and privacy (WP4)
+
+          ## Information classification
+          | Level | Meaning | Who has access | Implemented as |
+          |---|---|---|---|
+          | Public | May be shared | Everyone | |
+          | Internal | Employees only | All employees | |
+          | Confidential | Department-bound | Department | |
+          | Highly confidential | Authorised staff only | Named people | |
+
+          ## AVG/GDPR content rules
+          | Do not store | May store |
+          |---|---|
+          | Personnel files | Procedures |
+          | Medical data | Work instructions |
+          | Salary information | Process knowledge |
+          | | Technical documentation |
+
+          ## Technical measures
+          | Measure | Implementation | Tested how | Status |
+          |---|---|---|---|
+          | MFA | | | |
+          | SSO | | | |
+          | Rights management | | | |
+          | Logging and audit trail | | | |
+          | Backup policy | | | |
+          | Encryption (at rest / in transit) | | | |
+          | Local storage (outside the cloud) | | | |
+          EOF
+
+            write docs/ai-rag.md <<'EOF'
+          # AI application – controlled RAG (WP5)
+
+          **Principle:** AI may only answer from validated wiki information.
+
+          ## Use cases
+          - [ ] Employee chatbot
+          - [ ] Search assistant
+          - [ ] Process support
+          - [ ] Onboarding assistant
+
+          ## Design
+          | Part | Choice | Why |
+          |---|---|---|
+          | Source selection (only status "Published", within validity period) | | |
+          | Respecting classification / user rights | | |
+          | Language model (local) | | |
+          | Answer shows its sources | | |
+          | Behaviour when no validated answer exists | | |
+
+          ## Tests
+          | Question | Expected (source page) | Answer | Correct? |
+          |---|---|---|---|
+          | | | | |
+          EOF
+
+            write docs/education/README.md <<'EOF'
+          # Education (WP6) – with Gilde Opleidingen
+
+          | Module | Topic | Material | Status |
+          |---|---|---|---|
+          | 1 | Knowledge management in organisations | | |
+          | 2 | AI and company knowledge | | |
+          | 3 | Cybersecurity and AVG | | |
+          | 4 | Data governance | | |
+          | 5 | Practical project company wiki | | |
+
+          ## Student assignments
+          - Knowledge inventory
+          - Writing process descriptions
+          - Checking data quality
+          - Developing wiki content
+          - Performing security audits
+          EOF
+
+            close_branch "$b"
+          }
+
+          # ---------------------------------------------------------------------------
+          # digital-twinning
+          # ---------------------------------------------------------------------------
+          scaffold_digital_twin() {
+            local b="digital-twinning"
+            open_branch "$b"
+
+            {
+              cat <<'EOF'
+          # Cookbook – Digital Twin of the Community
+
+          ## 1. Basic details
+
+          | | |
+          |---|---|
+          | **Project title** | Digital Twin of the Community – Melick (Roerdalen) |
+          | **Client** | Cor Snoeijs |
+          | **Student name** | |
+          | **Programme and level** | Software Developer, level 4 |
+          | **Core task / work process** | |
+          | **Type of lab** | Software development / data / GIS |
+          | **Date** | |
+          | **Version** | 0.1 |
+          | **Difficulty / duration** | 7 (advanced) / 10 weeks |
+
+          ## 2. Introduction
+
+          **What will I do?** Explore Melick, agree a concrete social issue with the client, and build a working prototype that brings information from at least two sources together, links it, shows it on a map or dashboard and gives one analysis or insight.
+
+          **Context.** In a community many initiatives, activities and facilities exist, but the information is spread over organisations, websites and systems. Residents, organisations, schools and volunteers do not get the same information and miss activities or decisions. A Digital Twin of the Community is not a digital copy of a village, but a digital environment that helps people understand the community and find each other.
+
+          **Goal.** Collect social initiatives smartly and give back more targeted overviews and, where reliable, forecasts. Social value comes first; technology is the means.
+
+          See [`docs/challenge-brief.md`](docs/challenge-brief.md) for the full assignment.
+
+          ## 3. Requirements
+
+          | Component | Version or status |
+          |---|---|
+          | Programming language / framework | |
+          | Database | |
+          | Map library and base map | |
+          | Data sources (see `docs/data-sources.md`) | At least 2 |
+          | Analysis / AI tooling | |
+          | Git + GitHub account | |
+
+          ## 4. Step-by-step plan
+
+          ### Requirement tracker
+
+          | Req | Requirement | Step(s) | Status |
+          |---|---|---|---|
+          | R1 | Collect or process data from at least two relevant sources | 4–5 | |
+          | R2 | Order and link the collected information | 6 | |
+          | R3 | Understandable visualisation (map or dashboard) | 7 | |
+          | R4 | At least one worked-out user scenario that shows the added value | 8 | |
+          | R5 | Demonstration of an analysis or insight based on the data | 8 | |
+          | Opt | Links between initiatives, facilities and meeting places, trends, scenarios, AI for ordering/search/analysis | | |
+
+          No false certainty: forecasts are optional and only make sense when the data has enough quality, volume and reliability.
+
+          ### Steps
+
+          EOF
+              step 1 "Explore Melick: initiatives, facilities, data sources and user needs"
+              step 2 "Agree the social issue and a scoped goal with the client (pitch)"
+              step 3 "Write the proposal and the technical design"
+              step 4 "Check every data source for availability, terms of use and privacy"
+              step 5 "Build the data collection for at least two sources (R1)"
+              step 6 "Structure and link the data (R2)"
+              step 7 "Build the map or dashboard (R3)"
+              step 8 "Work out the user scenario and the analysis (R4, R5)"
+              step 9 "Test with fellow students and intended users, then improve"
+              step 10 "Present to the client and evaluate"
+              cookbook_tail
+            } | write README.md
+
+            common_files
+            conventions_doc
+
+            tools_readme <<'EOF'
+          | Programming language / framework | | | | |
+          | Database | | | | |
+          | Map library | | | | |
+          | Base map / geodata | | | | |
+          | Data collection (API client / parser) | | | | |
+          | Analysis / AI tooling | | | | |
+          EOF
+
+            write docs/challenge-brief.md <<'EOF'
+          # Challenge brief – Digital Twin of the Community
+
+          *English summary of the brief "Opdracht: Digital Twin van de Gemeenschap" (Gilde Opleidingen) and its appendix with the original assignment. Client: Cor Snoeijs. Difficulty 7 (advanced), 10 weeks. Focus: municipality of Roerdalen, especially Melick.*
+
+          ## What is it?
+          An open challenge on a social issue. A Digital Twin is a digital representation of part of the physical world; by connecting, ordering and analysing data from several sources, relationships become visible, and depending on the data, developments can be followed or scenarios explored. This challenge is **not** about building a digital copy of a village, but a digital environment that helps people understand the community, makes information accessible and connects initiatives. The exact solution is not fixed: you pitch it to the client.
+
+          ## Problem
+          Within a municipality, many organisations bring in initiatives. These could be made public, but are spread over different systems, so residents, organisations, schools and volunteers get different information and miss activities or important decisions. Social questions are broad (more starter homes, less e-waste, impact of a new shopping centre, better elderly care) and have no ready answers.
+
+          **Central question:** how can available information about a community be connected in a smart, accessible and responsible way, so residents, organisations and the municipality see what is there, what is happening and where there are opportunities for cooperation and development?
+
+          Possible research questions: which initiatives exist in Melick and how do they relate; where are facilities, meeting places and activities; how can initiatives, organisations and residents be connected; which developments are visible in a neighbourhood; how can information help understand issues and explore scenarios?
+
+          ## Goal
+          Collect social initiatives smartly and give back more targeted overviews and forecasts – in the prototype: bring information from several sources together usefully and make it insightful (collect and connect, show initiatives and relationships, visualise geographically, analyse and where responsible explore scenarios, make it accessible). **Social value is central; technology is the means.**
+
+          ## Five steps
+          1. **Explore and align** – context of Melick, available information and sources, user needs, choose the issue with the client, write a concrete problem and scoped goal.
+          2. **Design** – proposal, main functions, technical design, data sources and how to access them; usability, security, privacy and reliability.
+          3. **Build** – working prototype, at least two sources (where technically and legally possible), map/dashboard/visualisation, at least one user scenario, find where AI or data analysis truly adds value.
+          4. **Test and improve** – with fellow students and if possible intended users; understandable, usable, reliable? Improve and list what still needs work.
+          5. **Present and evaluate** – the issue supported, technical choices and trade-offs, cooperation and process, recommendations.
+
+          ## Minimum functionality
+          Data from at least two relevant sources; a way to order and link it; an understandable visualisation; at least one worked-out user scenario; a demonstrated analysis or insight. Optional: links between initiatives, facilities and meeting places, following developments, scenarios, AI for ordering, searching or analysing.
+
+          **No false certainty:** forecasts are not required. A well-founded insight is worth more than an unreliable prediction.
+
+          ## Possible sources (inspiration)
+          Local news (L1, Facebook, local papers), open municipal data, research reports, historical data on buildings and neighbourhoods (AEZEL), Hoplr, Mijnbuurtje, Wijkconnect, Gebiedonline, Cultuur & Sportstimulering Nederland. Check yourself which are relevant, available, technically accessible and legally usable. **Publicly visible does not mean you may copy or reuse it.**
+
+          ## Conditions: privacy, security, AI
+          - Personal data only with a valid legal basis; state beforehand what is collected, why, and who has access.
+          - Prefer public, anonymised or fictional test data.
+          - Check social-platform data against terms of use and privacy rules first.
+          - Information security and responsible data management.
+          - Follow and record the AI agreements of the school and partners in the code conventions.
+          - AI-generated code and results are checked, tested, understood and justified by the students.
+
+          ## Deliverables
+          Description of the issue and intended users; proposal and technical design; working, demonstrable prototype; overview of data sources, technical choices and privacy considerations; test report; final presentation and demo; individual account of your own contribution. The prototype need not be a full product but must demonstrably work for the chosen use.
+
+          ## Guidance and assessment
+          Project groups share responsibility for the result; each student for their own contribution. The school guards the link with the qualification file Software Developer level 4; the client brings the issue, gives feedback and judges usefulness and social relevance. Formal assessment is by authorised examiners. The challenge is not automatically an exam: the school states beforehand which parts are developmental and which may serve as exam evidence.
+          EOF
+
+            write docs/data-sources.md <<'EOF'
+          # Data sources
+
+          Publicly visible does not mean you may copy or reuse it. Check every source before using it.
+
+          | Source | Owner | Content | Access (API / download / manual) | Terms of use checked | Personal data? | Legal OK? | Used? |
+          |---|---|---|---|---|---|---|---|
+          | Open municipal data (Roerdalen) | | | | | | | |
+          | AEZEL (historical buildings/neighbourhoods) | | | | | | | |
+          | L1 / local news | | | | | | | |
+          | Hoplr | | | | | | | |
+          | Mijnbuurtje | | | | | | | |
+          | Wijkconnect | | | | | | | |
+          | Gebiedonline | | | | | | | |
+          | Research reports | | | | | | | |
+          EOF
+
+            write docs/privacy.md <<'EOF'
+          # Privacy and data processing
+
+          Shared with the client before building.
+
+          | Data | Purpose | Legal basis | Who has access | Retention | Real / anonymised / fictional |
+          |---|---|---|---|---|---|
+          | | | | | | |
+
+          ## Disclaimer shown in the application
+          _Text that tells users which data the application processes and why._
+          EOF
+
+            write docs/technical-design.md <<'EOF'
+          # Proposal and technical design
+
+          ## Chosen social issue and intended users
+
+          ## Main functions
+
+          ## Architecture
+          _Diagram and description: sources → collection → storage → linking/analysis → map/dashboard._
+
+          ## Data model
+
+          ## Security, privacy and reliability
+
+          ## Where AI or data analysis adds value (and where not)
+          EOF
+
+            write docs/user-scenario.md <<'EOF'
+          # User scenario
+
+          | | |
+          |---|---|
+          | **User** | e.g. a volunteer, resident, school, municipality |
+          | **Situation** | |
+          | **Question** | |
+          | **What they do in the prototype** | |
+          | **What it gives them** | |
+          | **Without the prototype they would…** | |
+          EOF
+
+            write docs/test-report.md <<'EOF'
+          # Test report
+
+          | Test | Tested with | Understandable? | Usable? | Reliable? | Finding | Improvement made |
+          |---|---|---|---|---|---|---|
+          | | | | | | | |
+
+          ## Still to be developed
+          EOF
+
+            close_branch "$b"
+          }
+
+          # ---------------------------------------------------------------------------
+          # Run
+          # ---------------------------------------------------------------------------
+          scaffold_main
+          scaffold_infra
+          scaffold_frontend_users
+          scaffold_frontend_creators
+          scaffold_bedrijfswiki
+          scaffold_digital_twin
+
+          git checkout --quiet "$BASE"
+          echo "Done."
