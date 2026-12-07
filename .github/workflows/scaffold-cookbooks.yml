@@ -5,8 +5,9 @@
 #   bedrijfswiki, digital-twinning
 # Every challenge branch gets:
 #   README.md            -> the cookbook (10 sections from the cookbook guideline)
-#   cookbook/scripts/    cookbook/tools/    cookbook/templates/
+#   cookbook/scripts/    cookbook/tools/    cookbook/templates/   (scan scripts + registers)
 #   docs/                -> challenge brief in English + challenge-specific documentation
+#   docs/security/       -> 5 offensive + 5 defensive tools (install + use) + vulnerability checklist
 #
 # Usage: put this file in .github/workflows/ on main, then
 #        Actions -> "Scaffold cookbook branches" -> Run workflow.
@@ -212,6 +213,7 @@ jobs:
           | [`cookbook/tools/`](cookbook/tools/) | Tool register: version, licence, why chosen |
           | [`cookbook/templates/`](cookbook/templates/) | Templates for steps, tests, troubleshooting and decisions |
           | [`docs/`](docs/) | Documentation: challenge brief, designs, test reports, guides |
+          | [`docs/security/`](docs/security/) | Security: offensive and defensive tools (install + use) and the vulnerability checklist |
           | [`docs/screenshots/`](docs/screenshots/) | Your own screenshots, numbered (`01-vm-install.png`) |
           | [`docs/ai-provenance/`](docs/ai-provenance/) | Full AI conversations used for this work |
 
@@ -235,10 +237,15 @@ jobs:
           - No secrets, passwords, keys or real IP addresses. Use environment variables or Kubernetes Secrets, and commit only an `.env.example`.
           - Scripts must be repeatable: running them again gives the same result.
 
+          ## In this challenge
+
+          A ready-to-run security scan script lives here (see `docs/security/` for what each tool finds and how to install it). Run it from the repository root and it writes reports to `results/security/`. It skips any tool that is not installed, so it is safe to run early.
+
           ## Index
 
           | Script | Step | Purpose |
           |---|---|---|
+          | `security-scan.sh` / `security-audit.sh` | section 8 | Run the defensive scanners and collect reports |
           | | | |
           EOF
 
@@ -400,6 +407,782 @@ jobs:
           EOF
           }
 
+
+          # ===========================================================================
+          # Security content
+          # ===========================================================================
+          # Every challenge gets, under docs/security/:
+          #   offensive-tools.md  -> 5 tools to find weaknesses (scoped to your own test env)
+          #   defensive-tools.md  -> 5 tools to harden, scan and detect
+          #   vulnerabilities.md  -> the broad weaknesses to check, mapped to OWASP Top 10:2025,
+          #                          the CIS benchmarks and AVG/GDPR
+          # plus a runnable scan script under cookbook/scripts/.
+          # The authorization banner is repeated in each file on purpose, so no file can be
+          # read out of context.
+
+          # sec_overview -> top-level security page on the Baseline branch.
+          sec_overview() {
+            write docs/security/README.md <<'DOC'
+          # Security overview (Baseline)
+
+          Each challenge branch has its own `docs/security/` folder with three pages:
+
+          - **`offensive-tools.md`** – five tools to *find* weaknesses, from an attacker's point of view.
+          - **`defensive-tools.md`** – five tools to *harden*, scan and detect.
+          - **`vulnerabilities.md`** – the broad weaknesses to check, mapped to OWASP Top 10:2025, the CIS benchmarks and AVG/GDPR.
+
+          The challenges ask you to run security audits, follow the OWASP Top 10 and deliver reproducible tests. These pages give the concrete tools and checks to do that.
+
+          ## Authorization and scope (read first)
+
+          > Use every tool in these folders **only against your own test environment for the challenge**: your own VM, your own cluster, your own wiki instance, your own prototype – all holding test data only.
+          >
+          > **Never** point them at systems you do not own or run: the client's production systems, OVHcloud, the real Mundiveo site, or third-party services such as Hoplr, Mijnbuurtje, L1 or a municipal website. In the Netherlands, accessing or scanning a system without permission is a criminal offence (*computervredebreuk*, art. 138ab Wetboek van Strafrecht).
+          >
+          > The challenge rules reinforce this: the VM and cluster are not reachable from the internet and contain test data only. Record each tool run in your cookbook (step, exact command, result, screenshot). The AI-provenance rule still applies: never put real IP addresses, passwords, keys or tokens in a prompt or anywhere in this public repository.
+
+          ## Reference standards used on these pages
+
+          | Standard | Used for | Where |
+          |---|---|---|
+          | OWASP Top 10:2025 | Web application risks | all web-facing challenges |
+          | OWASP ASVS | Verification checklist | depth beyond the Top 10 |
+          | CIS Docker Benchmark | Container host / image hardening | Mundiveo infrastructure |
+          | CIS Kubernetes Benchmark | Cluster hardening | Mundiveo infrastructure |
+          | AVG / GDPR | Personal-data processing | every challenge that stores data |
+
+          ### OWASP Top 10:2025 (for reference)
+
+          | ID | Category |
+          |---|---|
+          | A01:2025 | Broken Access Control (now includes SSRF) |
+          | A02:2025 | Security Misconfiguration |
+          | A03:2025 | Software Supply Chain Failures |
+          | A04:2025 | Cryptographic Failures |
+          | A05:2025 | Injection |
+          | A06:2025 | Insecure Design |
+          | A07:2025 | Authentication Failures |
+          | A08:2025 | Software or Data Integrity Failures |
+          | A09:2025 | Security Logging & Alerting Failures |
+          | A10:2025 | Mishandling of Exceptional Conditions |
+
+          The 2025 edition was released in November 2025; A03 (Software Supply Chain Failures) and A10 (Mishandling of Exceptional Conditions) are the new categories, and SSRF moved into A01.
+          DOC
+          }
+
+          # ---- Mundiveo infrastructure -------------------------------------------------
+          sec_infra() {
+            write docs/security/offensive-tools.md <<'DOC'
+          # Offensive tools – Mundiveo infrastructure
+
+          > **Authorization and scope.** Use these only against **your own Mundiveo test VM and cluster**, which hold test data and are not reachable from the internet. Never scan OVHcloud, the real Mundiveo site or any system you do not own. Unauthorized scanning is a criminal offence in the Netherlands (art. 138ab Sr). Keep no real secrets in prompts or in this public repo.
+
+          These five tools look at the cluster the way an attacker would: open ports, the ingress, the Kubernetes attack surface and the TLS set-up. Every finding becomes a row in `docs/security/vulnerabilities.md` and, where you fix it, a test in `docs/test-reports/`.
+
+          ### 1. Nmap — network and service discovery
+          **What.** Maps which ports and services are reachable on the VM and the cluster nodes.
+          **Install (Debian/Ubuntu VM).**
+          ```bash
+          sudo apt update && sudo apt install -y nmap
+          ```
+          **Use.**
+          ```bash
+          # Full TCP port + service/version scan of your VM
+          nmap -sS -sV -p- -T4 <VM_IP>
+          # Focus on the Kubernetes NodePort range and known control-plane ports
+          nmap -sV -p 22,80,443,6443,2379-2380,10250,30000-32767 <VM_IP>
+          ```
+          **What to look for.** Only the ingress (80/443) and SSH should be reachable. Flags: the kubelet API (10250), etcd (2379–2380), the API server (6443) or NodePorts exposed beyond the VM. Each unexpected port is a misconfiguration (OWASP A02).
+
+          ### 2. OWASP ZAP — DAST against the ingress and /api
+          **What.** Automated web scanner for the front-end and the `/api` path behind the ingress.
+          **Install.**
+          ```bash
+          docker pull ghcr.io/zaproxy/zaproxy:stable
+          ```
+          **Use.**
+          ```bash
+          # Quick passive baseline scan (headers, cookies, info leaks)
+          docker run --rm -t ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t https://mundiveo.localtest.me
+          ```
+          **What to look for.** Missing security headers (CSP, HSTS, X-Content-Type-Options), cookies without `HttpOnly`/`Secure`, verbose error pages from the API, and whether `/api` is reachable without the front-end.
+
+          ### 3. kube-hunter — Kubernetes attack-surface discovery
+          **What.** Probes the cluster from an attacker's view (anonymous API access, exposed kubelet, tokens).
+          **Note.** kube-hunter is unmaintained (last release 2022). Use it to *learn* the attack surface, then confirm and fix with the maintained tools in `defensive-tools.md` (kube-bench, kubescape).
+          **Install / run.**
+          ```bash
+          # Easiest: run it as a one-off pod inside your own cluster
+          kubectl run kube-hunter --rm -it --restart=Never \
+            --image=aquasec/kube-hunter -- --pod
+          ```
+          **What to look for.** Anonymous access to the API server, a reachable kubelet (read/exec), the dashboard without auth, and service-account tokens an attacker could reach from a pod.
+
+          ### 4. Nikto — web server checks
+          **What.** Checks the ingress/web server for dangerous methods, default files and header problems.
+          **Install.**
+          ```bash
+          sudo apt install -y nikto
+          ```
+          **Use.**
+          ```bash
+          nikto -h https://mundiveo.localtest.me -ssl
+          ```
+          **What to look for.** Server/version banners, enabled TRACE/PUT, directory listing, and outdated components (OWASP A02/A03).
+
+          ### 5. testssl.sh — TLS / certificate review
+          **What.** Inspects the ingress certificate and ciphers.
+          **Install.**
+          ```bash
+          git clone --depth 1 https://github.com/drwetter/testssl.sh.git
+          ```
+          **Use.**
+          ```bash
+          ./testssl.sh/testssl.sh https://mundiveo.localtest.me
+          ```
+          **What to look for.** For the test a self-signed certificate is expected; still confirm TLS 1.2/1.3 only, strong ciphers, no TLS 1.0/1.1, and an HSTS header. Record the self-signed cert as an accepted test limitation.
+          DOC
+
+            write docs/security/defensive-tools.md <<'DOC'
+          # Defensive tools – Mundiveo infrastructure
+
+          > **Authorization and scope.** Run these against **your own VM, cluster and images** only. They are safe to run repeatedly and belong in your pipeline. Keep no real secrets in this public repo.
+
+          These five tools harden and scan the environment and detect attacks at runtime. Run them from a script (`cookbook/scripts/security-scan.sh`) so the results are reproducible.
+
+          ### 1. kube-bench — CIS Kubernetes Benchmark
+          **What.** Checks the cluster against the CIS Kubernetes Benchmark.
+          **Install / run.**
+          ```bash
+          # Run as a Job in the cluster (image from Aqua Security)
+          kubectl run kube-bench --rm -it --restart=Never \
+            --image=aquasec/kube-bench:latest -- run --targets node
+          ```
+          **What to look for.** FAIL on `--anonymous-auth=true`, insecure ports, weak file permissions on kubeconfig/certs. For k3s use its dedicated profile (`--benchmark cis-1.x`), because k3s sets many options differently from kubeadm.
+
+          ### 2. Trivy — image, filesystem, config and secret scanning
+          **What.** The all-round scanner: CVEs in images, misconfigurations in YAML/Dockerfiles, and hardcoded secrets.
+          **Install.**
+          ```bash
+          sudo apt install -y wget apt-transport-https gnupg
+          wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo gpg --dearmor -o /usr/share/keyrings/trivy.gpg
+          echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee /etc/apt/sources.list.d/trivy.list
+          sudo apt update && sudo apt install -y trivy
+          ```
+          **Use.**
+          ```bash
+          trivy image mundiveo/test-api:local      # CVEs in your own image
+          trivy fs --scanners vuln,secret,misconfig .   # repo: deps, secrets, Dockerfiles
+          trivy config k8s/                         # misconfig in your manifests
+          ```
+          **What to look for.** HIGH/CRITICAL CVEs, images running as root, missing resource limits, and any secret that slipped into the repo (OWASP A03/A02).
+
+          ### 3. Falco — runtime threat detection
+          **What.** Watches kernel syscalls and alerts on suspicious container behaviour (a shell in a container, unexpected outbound connections, writes to sensitive paths).
+          **Install.**
+          ```bash
+          helm repo add falcosecurity https://falcosecurity.github.io/charts
+          helm install falco falcosecurity/falco --namespace falco --create-namespace
+          ```
+          **Use.**
+          ```bash
+          kubectl logs -n falco -l app.kubernetes.io/name=falco -f
+          ```
+          **What to look for.** Alerts such as "Terminal shell in container" or "Outbound connection to unexpected host" while the FFmpeg processor runs (OWASP A09 logging/alerting).
+
+          ### 4. kubescape — manifest and posture scanning
+          **What.** Scores your manifests and cluster against the NSA-CISA and CIS frameworks.
+          **Install.**
+          ```bash
+          curl -s https://raw.githubusercontent.com/kubescape/kubescape/master/install.sh | /bin/bash
+          ```
+          **Use.**
+          ```bash
+          kubescape scan k8s/            # before you apply
+          kubescape scan                 # a running cluster
+          ```
+          **What to look for.** Privileged/`hostPath` pods, containers as root, missing `NetworkPolicy`, missing resource limits, and secrets in env vars.
+
+          ### 5. Docker Bench for Security — CIS Docker Benchmark
+          **What.** Checks the Docker daemon, images and container runtime on the VM against the CIS Docker Benchmark. Relevant for the Compose phase (weeks 1–2).
+          **Install / run.**
+          ```bash
+          git clone https://github.com/docker/docker-bench-security.git
+          cd docker-bench-security && sudo ./docker-bench-security.sh
+          ```
+          **What to look for.** Daemon configuration (no `--insecure-registry`), images not pinned by digest, containers with `--privileged` or the full capability set, and no user namespace remapping.
+          DOC
+
+            write docs/security/vulnerabilities.md <<'DOC'
+          # Vulnerabilities to check – Mundiveo infrastructure
+
+          Broad checklist for a container + Kubernetes environment. Columns: what to check, why it matters, how (tool from this folder), and the mapping. Fill the status as you test; link a test report or troubleshooting entry.
+
+          ## Container and image (CIS Docker, OWASP A02/A03)
+
+          | # | Check | Why | How | Status |
+          |---|---|---|---|---|
+          | C1 | Images do not run as root (`USER` set) | Container escape / host impact | Trivy, Docker Bench | |
+          | C2 | Minimal base image, multi-stage build, `.dockerignore` | Smaller attack surface, no build secrets | review + Trivy | |
+          | C3 | No secrets baked into images or env | Secret leakage | Trivy secret scan | |
+          | C4 | Base images pinned and patched | Supply-chain CVEs | Trivy image | |
+          | C5 | CPU/memory limits on every container (esp. FFmpeg) | A single upload can exhaust the node (DoS) | kubescape, review | |
+
+          ## Kubernetes cluster (CIS Kubernetes, OWASP A01/A02)
+
+          | # | Check | Why | How | Status |
+          |---|---|---|---|---|
+          | K1 | API server not anonymous; RBAC least-privilege | Cluster takeover | kube-bench, kube-hunter | |
+          | K2 | Kubelet (10250), etcd (2379-2380), API (6443) not reachable from outside | Direct control-plane access | nmap, kube-bench | |
+          | K3 | NetworkPolicy limits which pods talk to which | Lateral movement between pods | kubescape | |
+          | K4 | Secrets via Kubernetes Secrets, not ConfigMaps or env in the repo | Secret exposure | Trivy config, review | |
+          | K5 | No privileged / hostPath / hostNetwork pods | Node compromise | kubescape | |
+          | K6 | Dashboard (if any) behind auth | Anonymous cluster control | kube-hunter | |
+
+          ## Ingress, API and TLS (OWASP A01/A02/A04/A10)
+
+          | # | Check | Why | How | Status |
+          |---|---|---|---|---|
+          | I1 | TLS 1.2/1.3 only, strong ciphers, HSTS | Eavesdropping/downgrade | testssl.sh | |
+          | I2 | `/api` only reachable as intended; CORS not `*` with credentials | Broken access control, data theft | ZAP, review | |
+          | I3 | Upload size limit and request timeouts set at ingress and API | Large-upload DoS, hung requests | ZAP, load test | |
+          | I4 | Security headers present (CSP, X-Content-Type-Options, etc.) | Misconfiguration | ZAP, nikto | |
+          | I5 | API errors do not leak stack traces / internal hosts | Mishandling of exceptional conditions | ZAP | |
+
+          ## Data and operations (OWASP A09, AVG)
+
+          | # | Check | Why | How | Status |
+          |---|---|---|---|---|
+          | D1 | PostgreSQL and MinIO data survive a pod restart (persistent volumes) | Data loss | restart test (B6) | |
+          | D2 | Database backup and restore tested | Recovery | runbook (B14) | |
+          | D3 | Only test data in the VM/cluster – never real personal data | AVG | review | |
+          | D4 | Logs per pod; alerts on suspicious behaviour | Late detection | Falco, `kubectl logs` | |
+          | D5 | FFmpeg job failure is handled and visible, not silent | Mishandling of exceptional conditions (A10) | failure test (B10) | |
+          DOC
+
+            write cookbook/scripts/security-scan.sh <<'DOC'
+          #!/usr/bin/env bash
+          # Reproducible security scan for the Mundiveo infrastructure challenge.
+          # Runs only against YOUR OWN test VM/cluster/images. See docs/security/ for scope.
+          # Each tool is optional: the script skips a tool that is not installed.
+          # Usage:  ./cookbook/scripts/security-scan.sh [image]
+          set -euo pipefail
+
+          IMAGE="${1:-mundiveo/test-api:local}"   # image to scan; override on the command line
+          OUT="results/security"                   # where reports are written
+          mkdir -p "$OUT"
+
+          echo "== Trivy: repo (deps, secrets, misconfig) =="
+          if command -v trivy >/dev/null; then
+            trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL . \
+              | tee "$OUT/trivy-fs.txt"
+            echo "== Trivy: image $IMAGE =="
+            trivy image --severity HIGH,CRITICAL "$IMAGE" | tee "$OUT/trivy-image.txt" || true
+            echo "== Trivy: Kubernetes manifests =="
+            [ -d k8s ] && trivy config k8s/ | tee "$OUT/trivy-config.txt" || true
+          else
+            echo "  trivy not installed - see docs/security/defensive-tools.md"
+          fi
+
+          echo "== kubescape: manifests =="
+          if command -v kubescape >/dev/null && [ -d k8s ]; then
+            kubescape scan k8s/ --format json --output "$OUT/kubescape.json" || true
+          else
+            echo "  kubescape not installed or no k8s/ folder"
+          fi
+
+          echo "Done. Reports in $OUT/"
+          DOC
+
+            write cookbook/scripts/smoke-test.sh <<'DOC'
+          #!/usr/bin/env bash
+          # Smoke test for the Mundiveo stack: checks the front-end and the API through the
+          # ingress. Backs requirement B8 (a test report per connection). Reproducible: run it
+          # again and you get the same checks. Set HOST to your own ingress hostname.
+          set -euo pipefail
+
+          HOST="${HOST:-https://mundiveo.localtest.me}"
+          CURL=(curl -sS -k -o /dev/null -w "%{http_code}")   # -k: self-signed test cert
+
+          check() {  # check <label> <url> <expected-code>
+            local label="$1" url="$2" want="$3" got
+            got="$(${CURL[@]} "$url" || echo 000)"
+            if [ "$got" = "$want" ]; then echo "PASS  $label ($got)";
+            else echo "FAIL  $label (got $got, want $want)"; fi
+          }
+
+          check "front-end reachable" "$HOST/"            200
+          check "API reachable via /api" "$HOST/api/health" 200
+          check "API not served at root host:port directly" "$HOST/health" 404
+          DOC
+          }
+
+          # ---- Mundiveo front-end (shared offensive + defensive) -----------------------
+          sec_frontend_tools() {
+            write docs/security/offensive-tools.md <<'DOC'
+          # Offensive tools – Mundiveo interface
+
+          > **Authorization and scope.** Use these only against **your own running copy of the interface and your own mock/test API** (localhost or your test cluster). Never scan the real Mundiveo site, OVHcloud or any third-party service. Unauthorized scanning is a criminal offence in the Netherlands (art. 138ab Sr). Keep no real secrets in prompts or in this public repo.
+
+          The interface is a React single-page app that talks to `/api`. These tools test the running app and the calls it makes. Map findings to OWASP Top 10:2025 in `docs/security/vulnerabilities.md`.
+
+          ### 1. OWASP ZAP — dynamic scanning
+          **What.** Spiders the app and actively tests it for the common web risks.
+          **Install.** `docker pull ghcr.io/zaproxy/zaproxy:stable`
+          **Use.**
+          ```bash
+          docker run --rm -t ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:5173
+          ```
+          **Look for.** Missing CSP/security headers, reflected input, cookies without `HttpOnly`/`Secure`, tokens in the URL.
+
+          ### 2. Burp Suite Community — intercepting proxy
+          **What.** Sits between the browser and the API so you can read and modify every request; the best way to test role-based access (F6).
+          **Install.** Download from portswigger.net; run the JAR, set the browser proxy to `127.0.0.1:8080`.
+          **Use.** Log in as a viewer, then replay a moderator/admin request (F17/F18) and change IDs.
+          **Look for.** The server enforcing roles (not just the UI hiding buttons), IDOR (changing another user's video/comment), and tokens you can reuse.
+
+          ### 3. Nikto — server and header checks
+          **What.** Checks the container that serves the built app.
+          **Install.** `sudo apt install -y nikto`
+          **Use.** `nikto -h http://localhost:8080`
+          **Look for.** Missing headers, dangerous methods, exposed source maps or `.env`.
+
+          ### 4. Nuclei — template-based checks
+          **What.** Runs a large library of community templates for misconfigurations and exposures.
+          **Install.** `go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest`
+          **Use.**
+          ```bash
+          nuclei -u http://localhost:8080 -tags exposure,misconfig,http
+          ```
+          **Look for.** Exposed config/source-map files, default pages, missing-header templates, known component CVEs (A03).
+
+          ### 5. sqlmap — injection testing (your own test API)
+          **What.** Tests API parameters for SQL injection. Point it only at your own mock/test API.
+          **Install.** `sudo apt install -y sqlmap`
+          **Use.**
+          ```bash
+          sqlmap -u "http://localhost:3000/api/videos?search=test" --batch --level=2
+          ```
+          **Look for.** Any parameter that reaches the database unsafely (A05 Injection). The real fix is parameterised queries in the API; in the interface, never build queries or raw HTML from user input.
+          DOC
+
+            write docs/security/defensive-tools.md <<'DOC'
+          # Defensive tools – Mundiveo interface
+
+          > **Authorization and scope.** These run against **your own code, dependencies and image**. Safe to run repeatedly and in CI. Keep no real secrets in this public repo.
+
+          The brief requires the OWASP Top 10, strict TypeScript, ESLint/Prettier, `npm audit` and dependency licence checks (AGPL-3.0). These five tools cover the supply chain, your own code and the container.
+
+          ### 1. npm audit — dependency vulnerabilities
+          **What.** Built into npm; reports known CVEs in your dependency tree.
+          **Use.**
+          ```bash
+          npm audit --omit=dev            # production dependencies
+          npm audit fix                   # safe automatic upgrades
+          ```
+          **Look for.** HIGH/CRITICAL advisories; record them in `docs/dependencies.md` (A03).
+
+          ### 2. OSV-Scanner — lockfile vulnerability scanning
+          **What.** Google's scanner using the OSV database; broader and stricter than `npm audit`, reads `package-lock.json`.
+          **Install.** `go install github.com/google/osv-scanner/cmd/osv-scanner@latest`
+          **Use.** `osv-scanner --lockfile=package-lock.json`
+          **Look for.** Vulnerable transitive dependencies `npm audit` misses.
+
+          ### 3. Semgrep — static analysis (SAST) for JS/TS
+          **What.** Pattern-based code scanning for insecure code.
+          **Install.** `pipx install semgrep`  (or `pip install semgrep`)
+          **Use.**
+          ```bash
+          semgrep --config p/typescript --config p/react --config p/owasp-top-ten src/
+          ```
+          **Look for.** `dangerouslySetInnerHTML`, building HTML from user input (XSS, A05), tokens in `localStorage`, disabled escaping.
+
+          ### 4. Retire.js — known-vulnerable front-end libraries
+          **What.** Flags front-end JS libraries with known vulnerabilities (incl. bundled ones).
+          **Install.** `npm install -g retire`
+          **Use.** `retire --path . --outputformat text`
+          **Look for.** Outdated copies of libraries bundled into the build (A03).
+
+          ### 5. Trivy — scan the built image and the repo
+          **What.** The container you hand to the infrastructure team must be clean.
+          **Install.** See `mundiveo-infrastructure` defensive tools (apt repo).
+          **Use.**
+          ```bash
+          trivy image mundiveo/frontend:local
+          trivy fs --scanners vuln,secret,misconfig .
+          ```
+          **Look for.** CVEs in the base image/nginx, secrets in the repo, image running as root (A02/A03).
+          DOC
+          }
+
+          sec_frontend_users() {
+            sec_frontend_tools
+            write docs/security/vulnerabilities.md <<'DOC'
+          # Vulnerabilities to check – Mundiveo interface (users)
+
+          Scope: viewers, moderators and admins (F1–F12, F17, F18). Mapped to OWASP Top 10:2025.
+
+          | # | Weakness | Where in this branch | OWASP 2025 | How to check | Status |
+          |---|---|---|---|---|---|
+          | V1 | Roles enforced only in the UI, not on the server | Role-based screens (F6), moderator queue (F17), admin (F18) | A01 Broken Access Control | Burp: replay a viewer as moderator/admin | |
+          | V2 | IDOR: changing an ID reaches another user's data | comments, likes, follows (F11/F12) | A01 | Burp: change IDs | |
+          | V3 | Stored/reflected XSS from user content | comments and titles shown as HTML (F10/F11) | A05 Injection | ZAP, Semgrep (`dangerouslySetInnerHTML`) | |
+          | V4 | Token stored insecurely / sent in URL | login (F9), session handling | A07 Authentication Failures | Burp, review | |
+          | V5 | Weak login: no rate limit, user enumeration | registration/login (F9) | A07 | manual, ZAP | |
+          | V6 | Missing security headers / CSP | whole app | A02 Security Misconfiguration | ZAP, nikto | |
+          | V7 | Vulnerable or wrongly licensed dependencies | all | A03 Supply Chain | npm audit, OSV-Scanner, Retire.js | |
+          | V8 | CORS too open (credentials + `*`) | all `/api` calls | A02 / A01 | review, ZAP | |
+          | V9 | Secrets in the repo or baked into the build | build config | A02 | Trivy, git history | |
+          | V10 | Registration does not state which data is stored and why | F9 | AVG + A06 Insecure Design | review against `docs/privacy-data.md` | |
+          | V11 | API errors shown raw to the user | error states | A10 Mishandling of Exceptional Conditions | ZAP, review | |
+
+          **Front-end specifics worth stressing:** React escapes output by default, so the real XSS risk is `dangerouslySetInnerHTML` and any place comments/titles are inserted as raw HTML (the brief forbids this). Access control must be enforced by the API; the UI hiding a button is not security.
+          DOC
+
+            write cookbook/scripts/security-scan.sh <<'DOC'
+          #!/usr/bin/env bash
+          # Reproducible security scan for the Mundiveo interface (users).
+          # Runs against YOUR OWN code, dependencies and image. See docs/security/ for scope.
+          # Each tool is optional: missing tools are skipped.
+          set -euo pipefail
+          OUT="results/security"; mkdir -p "$OUT"
+
+          echo "== npm audit (production deps) =="
+          npm audit --omit=dev | tee "$OUT/npm-audit.txt" || true
+
+          echo "== OSV-Scanner =="
+          command -v osv-scanner >/dev/null && osv-scanner --lockfile=package-lock.json | tee "$OUT/osv.txt" || echo "  osv-scanner not installed"
+
+          echo "== Semgrep (OWASP + react/ts) =="
+          command -v semgrep >/dev/null && semgrep --config p/owasp-top-ten --config p/react --config p/typescript --error src/ | tee "$OUT/semgrep.txt" || echo "  semgrep not installed"
+
+          echo "== Retire.js =="
+          command -v retire >/dev/null && retire --path . | tee "$OUT/retire.txt" || echo "  retire not installed"
+
+          echo "== Trivy (repo: vuln,secret,misconfig) =="
+          command -v trivy >/dev/null && trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL . | tee "$OUT/trivy-fs.txt" || echo "  trivy not installed"
+
+          echo "Done. Reports in $OUT/"
+          DOC
+          }
+
+          sec_frontend_creators() {
+            sec_frontend_tools
+            write docs/security/vulnerabilities.md <<'DOC'
+          # Vulnerabilities to check – Mundiveo interface (creators)
+
+          Scope: creator studio and advertiser console (F13–F16). Upload is the biggest risk area here. Mapped to OWASP Top 10:2025.
+
+          | # | Weakness | Where in this branch | OWASP 2025 | How to check | Status |
+          |---|---|---|---|---|---|
+          | V1 | Upload accepts dangerous file types / no size cap | video + thumbnail upload (F13) | A06 Insecure Design / A10 | manual, review against ingress limits | |
+          | V2 | Thumbnail/creative fetched from a user-supplied URL (SSRF) | upload, advertiser creative (F13/F16) | A01 (SSRF) | Burp, review | |
+          | V3 | Stored XSS via video title/description/tags | upload metadata (F13) shown elsewhere | A05 Injection | ZAP, Semgrep | |
+          | V4 | A creator can edit/see another creator's videos or stats | studio (F14) | A01 Broken Access Control | Burp: change IDs | |
+          | V5 | Advertiser console triggers real spend / payment | campaigns (F16) | A06 Insecure Design | review (brief: no real payments) | |
+          | V6 | Monetisation screen (Phase 2) wired to a live endpoint | F15 | A01 / A06 | review (must be inert) | |
+          | V7 | Missing security headers / CSP | whole app | A02 Security Misconfiguration | ZAP, nikto | |
+          | V8 | Vulnerable or wrongly licensed dependencies | all | A03 Supply Chain | npm audit, OSV-Scanner, Retire.js | |
+          | V9 | Secrets in the repo or baked into the build | build config | A02 | Trivy, git history | |
+          | V10 | Upload errors / processing failures shown raw or lost | status (F13) | A10 Mishandling of Exceptional Conditions | ZAP, review | |
+          | V11 | No statement of which creator/advertiser data is stored | F13/F16 | AVG + A06 | review against `docs/privacy-data.md` | |
+
+          **Creator specifics:** validate uploads by type and size on the server, never trust the client; the file goes to the infrastructure team's pipeline, so agree limits and timeouts with them. Any URL the app fetches server-side is an SSRF risk (A01 now covers SSRF).
+          DOC
+
+            write cookbook/scripts/security-scan.sh <<'DOC'
+          #!/usr/bin/env bash
+          # Reproducible security scan for the Mundiveo interface (creators).
+          # Runs against YOUR OWN code, dependencies and image. See docs/security/ for scope.
+          set -euo pipefail
+          OUT="results/security"; mkdir -p "$OUT"
+
+          echo "== npm audit (production deps) =="
+          npm audit --omit=dev | tee "$OUT/npm-audit.txt" || true
+
+          echo "== OSV-Scanner =="
+          command -v osv-scanner >/dev/null && osv-scanner --lockfile=package-lock.json | tee "$OUT/osv.txt" || echo "  osv-scanner not installed"
+
+          echo "== Semgrep (OWASP + react/ts) =="
+          command -v semgrep >/dev/null && semgrep --config p/owasp-top-ten --config p/react --config p/typescript --error src/ | tee "$OUT/semgrep.txt" || echo "  semgrep not installed"
+
+          echo "== Retire.js =="
+          command -v retire >/dev/null && retire --path . | tee "$OUT/retire.txt" || echo "  retire not installed"
+
+          echo "== Trivy (repo + image) =="
+          command -v trivy >/dev/null && trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL . | tee "$OUT/trivy-fs.txt" || echo "  trivy not installed"
+
+          echo "Done. Reports in $OUT/"
+          DOC
+          }
+
+          # ---- Bedrijfswiki ------------------------------------------------------------
+          sec_bedrijfswiki() {
+            write docs/security/offensive-tools.md <<'DOC'
+          # Offensive tools – Bedrijfswiki
+
+          > **Authorization and scope.** Use these only against **your own test wiki on your own test server**, with test content and test accounts. Never scan a real company network, a production wiki or any system you do not own. Unauthorized scanning is a criminal offence in the Netherlands (art. 138ab Sr). The wiki holds company knowledge, so keep no real confidential content, IPs, passwords or keys in prompts or in this public repo.
+
+          The wiki is a web application on a locally hosted Linux server with SSO/MFA and classified content. These tools test whether access control, authentication and the server itself hold up.
+
+          ### 1. Nmap — service discovery on the server
+          **Install.** `sudo apt install -y nmap`
+          **Use.** `nmap -sS -sV -p- <SERVER_IP>`
+          **Look for.** Only the wiki (443) and, if needed, SSH should be reachable. Flag exposed databases, admin panels, SMB or old services (A02).
+
+          ### 2. OWASP ZAP — scan the wiki app
+          **Install.** `docker pull ghcr.io/zaproxy/zaproxy:stable`
+          **Use.**
+          ```bash
+          docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://wiki.test.local
+          ```
+          **Look for.** Pages reachable without login, missing headers, session cookies without `HttpOnly`/`Secure`, injection points in search and page editing (A01/A05).
+
+          ### 3. Hydra — login brute-force resistance (your test accounts)
+          **What.** Tests whether the login resists guessing; this is the evidence for needing MFA and rate limiting.
+          **Install.** `sudo apt install -y hydra`
+          **Use (only against a throwaway test account you created).**
+          ```bash
+          hydra -l testuser -P /usr/share/wordlists/rockyou.txt \
+            wiki.test.local https-post-form \
+            "/login:username=^USER^&password=^PASS^:F=incorrect"
+          ```
+          **Look for.** No lockout or rate limit, no MFA — both are findings that justify the measures in WP4 (A07).
+
+          ### 4. testssl.sh — TLS review
+          **Install.** `git clone --depth 1 https://github.com/drwetter/testssl.sh.git`
+          **Use.** `./testssl.sh/testssl.sh https://wiki.test.local`
+          **Look for.** TLS 1.2/1.3 only, strong ciphers, valid certificate, HSTS. Confidential content must never travel over weak TLS (A04).
+
+          ### 5. Nikto — web server and known-file checks
+          **Install.** `sudo apt install -y nikto`
+          **Use.** `nikto -h https://wiki.test.local -ssl`
+          **Look for.** Server/version banners, outdated wiki software, default admin pages, backup files left on the server (A02/A03).
+          DOC
+
+            write docs/security/defensive-tools.md <<'DOC'
+          # Defensive tools – Bedrijfswiki
+
+          > **Authorization and scope.** Run these on **your own test server**. They harden the host and give the logging/audit trail WP4 requires. Keep no real confidential content or secrets in this public repo.
+
+          The brief requires classification, MFA, SSO, rights management, logging/audit trail, backup and encryption, and local storage. These five tools implement and verify that.
+
+          ### 1. Lynis — Linux host hardening audit
+          **What.** Audits the server against hardening best practice and gives a hardening index.
+          **Install.** `sudo apt install -y lynis`
+          **Use.** `sudo lynis audit system`
+          **Look for.** Suggestions on SSH, firewall, auditd, file permissions, password policy and automatic updates. Record the hardening index before and after.
+
+          ### 2. OpenSCAP — CIS/SCAP compliance scanning
+          **What.** Scans the OS against a security policy (e.g. a CIS profile) and can generate a readable report.
+          **Install.** `sudo apt install -y libopenscap8 ssg-debderived` (or `scap-security-guide` on RHEL-family)
+          **Use.**
+          ```bash
+          sudo oscap xccdf eval --profile cis --report scap-report.html \
+            /usr/share/xml/scap/ssg/content/ssg-<os>-ds.xml
+          ```
+          **Look for.** Failed rules on accounts, auditing, services and file integrity; attach the HTML report as evidence.
+
+          ### 3. Wazuh — SIEM / host intrusion detection (logging & audit trail)
+          **What.** Central logging, file-integrity monitoring and alerting — directly supports the logging/audit-trail requirement.
+          **Install.** `curl -sO https://packages.wazuh.com/4.x/wazuh-install.sh && sudo bash ./wazuh-install.sh -a`
+          **Use.** Enrol the wiki server as an agent; watch login events, file changes and policy alerts in the dashboard.
+          **Look for.** Who accessed or changed which page, failed logins, and changes to classified content (A09).
+
+          ### 4. Fail2ban — block brute-force
+          **What.** Watches logs and bans IPs after repeated failed logins (SSH and the wiki).
+          **Install.** `sudo apt install -y fail2ban`
+          **Use.** Add a jail for the wiki's auth log; `sudo fail2ban-client status`.
+          **Look for.** That the ban actually triggers (test with the hydra run above) — this is the control for V-weak-auth (A07).
+
+          ### 5. ClamAV — malware scan on uploads/attachments
+          **What.** Scans files uploaded to the wiki (attachments, documents).
+          **Install.** `sudo apt install -y clamav clamav-daemon && sudo freshclam`
+          **Use.** `clamscan -r /var/lib/wiki/uploads`
+          **Look for.** Malicious attachments before they spread through the knowledge base (A08 integrity).
+          DOC
+
+            write docs/security/vulnerabilities.md <<'DOC'
+          # Vulnerabilities to check – Bedrijfswiki
+
+          A wiki fails on governance and access control more often than on exotic exploits. Mapped to OWASP Top 10:2025 and AVG.
+
+          | # | Weakness | Why it matters here | OWASP 2025 / AVG | How to check | Status |
+          |---|---|---|---|---|---|
+          | V1 | Confidential/Highly-confidential pages readable by the wrong role | The core promise of the classification scheme (WP4) | A01 Broken Access Control | ZAP, manual as each role | |
+          | V2 | No MFA / weak login / no rate limit | Company knowledge behind one password | A07 Authentication Failures | hydra, review | |
+          | V3 | SSO misconfiguration (token/claims not validated) | Account takeover | A07 / A01 | review, Burp | |
+          | V4 | No logging / audit trail of reads and edits | Incidents found late; no accountability | A09 Logging & Alerting | Wazuh, review | |
+          | V5 | Backups missing or unencrypted | Data loss / leak of confidential knowledge | A04 Cryptographic Failures | review backup policy | |
+          | V6 | No encryption at rest / in transit | Confidential content exposed | A04 | testssl.sh, disk config | |
+          | V7 | Outdated wiki software / plugins | Known exploits | A03 Supply Chain | nikto, version check | |
+          | V8 | Injection in search or page editing | Data theft / integrity | A05 Injection | ZAP | |
+          | V9 | AVG-restricted data stored in the wiki | Personnel files, medical, salary must not be stored | AVG | content review vs `docs/security-privacy.md` | |
+          | V10 | The AI assistant answers from unvalidated or above-clearance pages | RAG leaks confidential knowledge or spreads wrong info | A01 / A06 Insecure Design | prompt tests vs `docs/ai-rag.md` | |
+          | V11 | Server reachable from the internet | Brief requires local, non-public hosting | A02 Security Misconfiguration | nmap, network review | |
+          | V12 | "Everyone may post anything", no review workflow | The classic reason wikis fail (WP3) | A06 Insecure Design | governance review | |
+
+          **The two that decide this project:** role-based access to classified pages (V1) and the RAG assistant respecting both validation status *and* the reader's clearance (V10). Test both explicitly.
+          DOC
+
+            write cookbook/scripts/security-audit.sh <<'DOC'
+          #!/usr/bin/env bash
+          # Reproducible host + app audit for the Bedrijfswiki test server.
+          # Runs on YOUR OWN test server only. See docs/security/ for scope.
+          set -euo pipefail
+          OUT="results/security"; mkdir -p "$OUT"
+
+          echo "== Lynis: host hardening audit =="
+          command -v lynis >/dev/null && sudo lynis audit system --quiet --logfile "$OUT/lynis.log" || echo "  lynis not installed"
+
+          echo "== Fail2ban: active jails =="
+          command -v fail2ban-client >/dev/null && sudo fail2ban-client status | tee "$OUT/fail2ban.txt" || echo "  fail2ban not installed"
+
+          echo "== ClamAV: scan the wiki upload folder =="
+          UPLOADS="${1:-/var/lib/wiki/uploads}"
+          if command -v clamscan >/dev/null && [ -d "$UPLOADS" ]; then
+            clamscan -r "$UPLOADS" | tee "$OUT/clamav.txt"
+          else
+            echo "  clamscan not installed or $UPLOADS missing"
+          fi
+
+          echo "Done. Reports in $OUT/ (run OpenSCAP and Wazuh separately - see docs/security/defensive-tools.md)"
+          DOC
+          }
+
+          # ---- Digital Twin ------------------------------------------------------------
+          sec_digitaltwin() {
+            write docs/security/offensive-tools.md <<'DOC'
+          # Offensive tools – Digital Twin of the Community
+
+          > **Authorization and scope.** Use these only against **your own prototype on your own host**, with public/anonymised/fictional test data. Never scan the data sources themselves (Hoplr, Mijnbuurtje, L1, municipal sites) or any system you do not own. Unauthorized scanning is a criminal offence in the Netherlands (art. 138ab Sr). Keep no real personal data or secrets in prompts or in this public repo.
+
+          The prototype is a web app with a map/dashboard that ingests data from several public sources. The biggest technical risks are injection and SSRF (because the app fetches external data). These tools test the app, not the sources.
+
+          ### 1. Nmap — service discovery on your host
+          **Install.** `sudo apt install -y nmap`
+          **Use.** `nmap -sS -sV -p- <HOST_IP>`
+          **Look for.** Only the app port should be reachable; flag an exposed database or admin interface (A02).
+
+          ### 2. OWASP ZAP — scan the dashboard/app
+          **Install.** `docker pull ghcr.io/zaproxy/zaproxy:stable`
+          **Use.** `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:8000`
+          **Look for.** Missing headers, injection points in search/filter, and any endpoint that fetches a URL you control (SSRF, A01).
+
+          ### 3. Nuclei — template-based checks
+          **Install.** `go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest`
+          **Use.** `nuclei -u http://localhost:8000 -tags exposure,misconfig,ssrf,http`
+          **Look for.** Exposed config/API docs, default pages, SSRF and known-component templates (A02/A03).
+
+          ### 4. sqlmap — injection on your own API/DB endpoints
+          **Install.** `sudo apt install -y sqlmap`
+          **Use.** `sqlmap -u "http://localhost:8000/api/initiatives?area=melick" --batch --level=2`
+          **Look for.** Any filter/search parameter that reaches the database unsafely (A05). Fix with parameterised queries.
+
+          ### 5. Nikto — server and header checks
+          **Install.** `sudo apt install -y nikto`
+          **Use.** `nikto -h http://localhost:8000`
+          **Look for.** Server banner, dangerous methods, exposed files such as data dumps or `.env` (A02).
+          DOC
+
+            write docs/security/defensive-tools.md <<'DOC'
+          # Defensive tools – Digital Twin of the Community
+
+          > **Authorization and scope.** Run these against **your own code, dependencies, image and host**. Safe to run repeatedly and in CI. Keep no real personal data or secrets in this public repo.
+
+          This prototype ingests external data and stores it, so the supply chain, your own code, the container and privacy all matter.
+
+          ### 1. Dependency scanning — OSV-Scanner (+ language tool)
+          **What.** Finds known CVEs in your dependencies, whatever the stack.
+          **Install.** `go install github.com/google/osv-scanner/cmd/osv-scanner@latest`
+          **Use.**
+          ```bash
+          osv-scanner --lockfile=package-lock.json     # Node
+          osv-scanner --lockfile=requirements.txt      # Python
+          # language-native alternatives:
+          npm audit --omit=dev
+          pip-audit                                     # pip install pip-audit
+          ```
+          **Look for.** Vulnerable direct and transitive dependencies (A03).
+
+          ### 2. Semgrep — static analysis (SAST)
+          **What.** Pattern-based scanning for insecure code in Python/JS/TS.
+          **Install.** `pipx install semgrep`
+          **Use.** `semgrep --config p/owasp-top-ten --config p/security-audit .`
+          **Look for.** SQL built from strings (A05), unsafe URL fetching (SSRF, A01), secrets in code.
+
+          ### 3. Trivy — image, filesystem and secret scanning
+          **Install.** See the `mundiveo-infrastructure` defensive tools (apt repo).
+          **Use.**
+          ```bash
+          trivy fs --scanners vuln,secret,misconfig .
+          trivy image digital-twin/app:local
+          ```
+          **Look for.** CVEs, hardcoded secrets, misconfigured Dockerfiles (A02/A03).
+
+          ### 4. Lynis — host hardening audit
+          **What.** Audits the server that runs the prototype.
+          **Install.** `sudo apt install -y lynis`
+          **Use.** `sudo lynis audit system`
+          **Look for.** SSH, firewall, update and permission findings; record the hardening index.
+
+          ### 5. Fail2ban — block brute-force on exposed endpoints
+          **Install.** `sudo apt install -y fail2ban`
+          **Use.** Add a jail for the app's auth/access log; `sudo fail2ban-client status`.
+          **Look for.** That repeated abusive requests get banned (A07/A09).
+          DOC
+
+            write docs/security/vulnerabilities.md <<'DOC'
+          # Vulnerabilities to check – Digital Twin of the Community
+
+          A data-integration prototype. Besides the usual web risks, privacy and the trustworthiness of ingested data are central. Mapped to OWASP Top 10:2025 and AVG.
+
+          | # | Weakness | Why it matters here | OWASP 2025 / AVG | How to check | Status |
+          |---|---|---|---|---|---|
+          | V1 | Injection in search/filter/map queries | Data theft, broken dashboard | A05 Injection | sqlmap, Semgrep | |
+          | V2 | SSRF: the app fetches a URL from user/source input | It calls external sources, so this is a real risk | A01 (SSRF) | ZAP, nuclei, review | |
+          | V3 | Personal data collected without a legal basis / minimisation | AVG core requirement | AVG + A06 Insecure Design | review vs `docs/privacy.md` | |
+          | V4 | Scraping a source whose terms/robots forbid reuse | "Public to view" is not "free to reuse" | legal + A06 | review vs `docs/data-sources.md` | |
+          | V5 | Untrusted source data treated as fact (poisoning) | Wrong insights, false certainty | A08 Data Integrity | source review, validation | |
+          | V6 | Vulnerable or wrongly licensed dependencies | | A03 Supply Chain | OSV-Scanner, npm audit/pip-audit | |
+          | V7 | Secrets (API keys for sources) in the repo | Key leak | A02 / A04 | Trivy, git history | |
+          | V8 | Missing access control on the dashboard/admin | Exposure of combined data | A01 Broken Access Control | ZAP, review | |
+          | V9 | No logging of who accessed/changed data | Late detection | A09 Logging & Alerting | review | |
+          | V10 | Over-collection / re-identification from "anonymised" data | Linking sources can re-identify people | AVG | privacy review | |
+          | V11 | Presenting an unreliable prediction as certain | The brief warns against false certainty | A06 Insecure Design | method review | |
+          | V12 | Raw errors from a failed source fetch shown to users | | A10 Mishandling of Exceptional Conditions | ZAP, review | |
+
+          **The two that decide this project:** privacy/legal basis for every source (V3/V4) and not dressing weak data up as certainty (V11). The brief is explicit: a well-founded insight beats an unreliable prediction, and public visibility does not grant the right to copy or reuse.
+          DOC
+
+            write cookbook/scripts/security-scan.sh <<'DOC'
+          #!/usr/bin/env bash
+          # Reproducible security scan for the Digital Twin prototype.
+          # Runs against YOUR OWN code, dependencies, image and host. See docs/security/ for scope.
+          set -euo pipefail
+          OUT="results/security"; mkdir -p "$OUT"
+
+          echo "== Dependency scan =="
+          if command -v osv-scanner >/dev/null; then
+            [ -f package-lock.json ] && osv-scanner --lockfile=package-lock.json | tee "$OUT/osv-node.txt" || true
+            [ -f requirements.txt ]  && osv-scanner --lockfile=requirements.txt  | tee "$OUT/osv-py.txt"   || true
+          else
+            command -v npm >/dev/null && [ -f package.json ] && npm audit --omit=dev | tee "$OUT/npm-audit.txt" || true
+            command -v pip-audit >/dev/null && pip-audit | tee "$OUT/pip-audit.txt" || true
+          fi
+
+          echo "== Semgrep (OWASP + security-audit) =="
+          command -v semgrep >/dev/null && semgrep --config p/owasp-top-ten --config p/security-audit . | tee "$OUT/semgrep.txt" || echo "  semgrep not installed"
+
+          echo "== Trivy (repo: vuln,secret,misconfig) =="
+          command -v trivy >/dev/null && trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL . | tee "$OUT/trivy-fs.txt" || echo "  trivy not installed"
+
+          echo "Done. Reports in $OUT/ (run Lynis on the host separately)"
+          DOC
+          }
+
           # ---------------------------------------------------------------------------
           # main – Baseline
           # ---------------------------------------------------------------------------
@@ -442,6 +1225,7 @@ jobs:
           docs/
             challenge-brief.md   <- the assignment, in English
             ai-provenance/       <- full AI conversations
+            security/            <- offensive + defensive tool guides and the vulnerability checklist
             screenshots/         <- your own evidence, numbered
             ...                  <- challenge-specific documentation
           ```
@@ -542,6 +1326,8 @@ jobs:
           - [ ] New dependencies/tools added to `cookbook/tools/README.md` with licence
           - [ ] Reviewer is not the author
           EOF
+
+            sec_overview
 
             close_branch "$BASE"
           }
@@ -830,6 +1616,8 @@ jobs:
           | D5 | Persistent storage approach | | |
           EOF
 
+            sec_infra
+
             close_branch "$b"
           }
 
@@ -1099,6 +1887,8 @@ jobs:
           No analytics, trackers or external services are loaded for visitors.
           EOF
 
+            sec_frontend_users
+
             close_branch "$b"
           }
 
@@ -1202,6 +1992,8 @@ jobs:
 
           No real payments are processed in this prototype.
           EOF
+
+            sec_frontend_creators
 
             close_branch "$b"
           }
@@ -1511,6 +2303,8 @@ jobs:
           - Performing security audits
           EOF
 
+            sec_bedrijfswiki
+
             close_branch "$b"
           }
 
@@ -1720,6 +2514,8 @@ jobs:
 
           ## Still to be developed
           EOF
+
+            sec_digitaltwin
 
             close_branch "$b"
           }
