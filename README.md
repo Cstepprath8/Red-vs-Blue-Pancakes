@@ -1,83 +1,245 @@
-# MundiVeo Infrastructure Cookbook
+# Cookbook: Digital Twin of the Community
 
-[![Cookbook](https://img.shields.io/badge/type-cookbook-blue)](docs/cookbook-guideline.md)
-[![OWASP Top 10](https://img.shields.io/badge/security-OWASP%20Top%2010%3A2025-red)](https://owasp.org/Top10/)
-[![License: open source](https://img.shields.io/badge/tools-open%20source-green)](docs/sources.md)
+[![Branch](https://img.shields.io/badge/branch-digital--twinning-blue)](../../tree/digital-twinning)
+[![Level](https://img.shields.io/badge/level-7-orange)](docs/challenge-brief.md)
+[![Focus](https://img.shields.io/badge/focus-data%20%7C%20GIS%20%7C%20privacy-red)](docs/security/README.md)
 
-A reproducible, step-by-step cookbook for the **MundiVeo Infrastructure** challenge of
-Gilde Opleidingen (Gilde DevOps Solutions). This is the main focus of the repository:
-building and testing, in a self-built Linux virtual machine, how the MundiVeo containers
-(interface, test API with PostgreSQL, MinIO object storage and an FFmpeg video processor)
-work together in Kubernetes.
+> Client: Cor Snoeijs. 10 weeks. Focus: Melick, municipality of Roerdalen. See the
+> [challenge brief](docs/challenge-brief.md).
 
-> **The full infrastructure cookbook lives on the [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) branch.**
-> The `main` branch is the hub: the guideline, the shared rules, the security method and the sources.
+## Contents
+[1. Basics](#1-basic-details) · [2. Introduction](#2-introduction) · [3. Requirements](#3-requirements) · [4. Steps](#4-step-by-step-plan) · [5 to 10](#5-analysis-and-findings)
 
-## What we are building
+**Quick links:** [Security tools](docs/security/README.md) · [Data sources](docs/data-sources.md) · [Privacy](docs/privacy.md) · [Technical design](docs/technical-design.md)
 
-MundiVeo is a European, open-source alternative to YouTube, with privacy and transparency
-first. Our team works on the **infrastructure**: we start with Docker and Docker Compose,
-then move the stack to a lightweight Kubernetes (k3s, minikube or kind), and we test and
-document how the containers reach each other through service names and an ingress. The
-result is a tested, documented picture the interface team can build on.
+## 1. Basic details
+| Field | Value |
+|---|---|
+| Project | Digital Twin of the Community: Melick (Roerdalen) |
+| Client | Cor Snoeijs |
+| Student / programme / core task | _fill in_ / Software Developer level 4 |
+| Lab type | Software development / data / GIS |
+| Date / version | _fill in_ / 0.1 |
 
-## Repository structure
+## 2. Introduction
+**What.** Explore Melick, agree a concrete social issue with the client, and build a
+prototype that brings data from at least two sources together, links it, shows it on a map
+or dashboard and gives one analysis or insight.
+**Context.** Information about initiatives, facilities and developments is spread over many
+systems, so residents, organisations, schools and volunteers miss things. A Digital Twin
+of the Community is not a digital copy of a village but an environment that helps people
+understand the community and find each other.
+**Goal.** Collect social initiatives smartly and give back targeted overviews and, where
+reliable, forecasts. Social value first; technology is the means.
 
-Each challenge has its own branch, and **the README of that branch is the cookbook**.
+## 3. Requirements
+| Component | Version (fill in) |
+|---|---|
+| Language / framework, database | |
+| Map library and base map (for example [PDOK](https://www.pdok.nl/)) | |
+| Data sources (see [`docs/data-sources.md`](docs/data-sources.md)) | at least 2 |
+| Analysis / AI tooling | |
 
-| Branch | Focus | Client | Level |
+## 4. Step-by-step plan
+
+### Requirements tracker (source: challenge brief)
+| Req | Requirement | Step |
+|---|---|---|
+| R1 | Collect or process data from at least 2 relevant sources | 4 to 5 |
+| R2 | Order and link the data | 6 |
+| R3 | Understandable visualisation (map or dashboard) | 7 |
+| R4 | At least 1 worked-out user scenario showing the value | 8 |
+| R5 | Demonstrate an analysis or insight from the data | 8 |
+
+No false certainty: forecasts are optional and only sensible when the data has enough
+quality, volume and reliability.
+
+### Steps
+### Step 1. Explore Melick: initiatives, facilities, data sources, user needs
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/01-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 2. Agree the social issue and a scoped goal with the client (pitch)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/02-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 3. Write the proposal and technical design
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/03-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 4. Check each source for availability, terms of use and privacy
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/04-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 5. Build the data collection for at least two sources (R1)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/05-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 6. Structure and link the data (R2)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/06-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 7. Build the map or dashboard (R3)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/07-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 8. Work out the user scenario and the analysis (R4, R5)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/08-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 9. Test with fellow students and intended users; improve
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/09-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 10. Present to the client and evaluate
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/10-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+## 5. Analysis and findings
+
+> _Fill in during execution._ Explain what the information means, not only what you see.
+
+## 6. Problems and troubleshooting
+
+> _Fill in during execution._ For each problem: investigation, cause, solution, and the check that proves it is solved. Use `cookbook/templates/troubleshooting-entry.md`.
+
+## 7. Results
+
+> _Fill in during execution._ A short, factual summary and the test that proves the goal was reached.
+
+## 8. Security advice
+
+> _Fill in during execution, using_ [`docs/security/`](docs/security/). Run the scan script in [`cookbook/scripts/`](cookbook/scripts/) and record the result in [`docs/evidence/`](docs/evidence/).
+
+| Finding | Risk | Priority | Measure |
 |---|---|---|---|
-| [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) (main deliverable) | **Containers and Kubernetes** | Johan de Klijn | 8 (exam) |
-| [`mundiveo-frontend-users`](../../tree/mundiveo-frontend-users) | Interface: viewers, moderators, admins | Johan de Klijn | 6 |
-| [`mundiveo-frontend-creators`](../../tree/mundiveo-frontend-creators) | Interface: creator studio and advertiser console | Johan de Klijn | 6 |
-| [`bedrijfswiki`](../../tree/bedrijfswiki) | Secure, AI-ready company wiki for SMEs | Pilot companies (Venlo) | project |
-| [`digital-twinning`](../../tree/digital-twinning) | Digital Twin of the Community (Melick) | Cor Snoeijs | 7 |
+| _from your scan_ | | High / Medium / Low | |
 
-Inside every challenge branch:
+## 9. Conclusion and reflection
 
-```
-README.md                 the cookbook (10 sections, with a table of contents)
-docs/
-  challenge-brief.md      the assignment in English
-  security/               offensive and defensive tools (one file per tool) + checklist
-    tools/<tool>.md        install, configure, use, verify, sources per tool
-  evidence/               proof you ran it on your own test system
-  ai-provenance/          full AI conversations
-cookbook/
-  scripts/                runnable scan and verification scripts
-  tools/                  tool register (version, licence, source, why)
-  templates/              step / test / troubleshooting / decision templates
-results/                  script output (your evidence)
-```
+> _Fill in during execution_ with SMART and STARR.
 
-## Quick navigation
+## 10. Appendices: repository map
 
-- [Cookbook guideline](docs/cookbook-guideline.md) (how to write a reproducible cookbook)
-- [Security method](docs/security/README.md) (authorization, standards, tool selection)
-- [Sources](docs/sources.md) (every official source used in this repository)
-- [Pull request template](.github/pull_request_template.md)
+| Path | Contents |
+|---|---|
+| [`docs/challenge-brief.md`](docs/challenge-brief.md) | The assignment in English |
+| [`docs/security/`](docs/security/) | Offensive and defensive tools, one file per tool, plus the vulnerability checklist |
+| [`docs/evidence/`](docs/evidence/) | Proof the cookbook was run on your own test system |
+| [`cookbook/scripts/`](cookbook/scripts/) | Runnable scan and verification scripts |
+| [`cookbook/tools/`](cookbook/tools/) | Tool register: version, licence, source, why |
+| [`cookbook/templates/`](cookbook/templates/) | Templates for steps, tests, troubleshooting, decisions |
+| [`results/`](results/) | Output produced by the scripts (your evidence) |
 
-## What we deliver (the submission)
-
-1. A cookbook with **test scripts, tooling and templates ready to test**: `cookbook/scripts/`, `docs/security/`, `cookbook/templates/`.
-2. **Proof it was run on our own test system**: `docs/evidence/` and the output in `results/`.
-
-## Shared rules (strictest across the briefs)
-
-- Work only in this GitHub repository: feature branches and pull requests, reviewed by someone other than the author.
-- Every PR has an AI disclosure ([template](.github/pull_request_template.md)); full AI conversations in `docs/ai-provenance/`. No vibe coding.
-- Public repository: never commit or prompt real IPs, passwords, keys, configuration or personal data.
-- You must be able to explain every line (code, Dockerfiles, YAML, scripts).
-- AVG/GDPR: state which data is processed and why; use test, anonymised or fictional data.
-- Open-source tools only, licence recorded in `cookbook/tools/README.md`.
-- Nothing is pushed to Codeberg; the client does that after review.
-
-## Regenerate or refresh the structure
-
-This repository is scaffolded by a GitHub Actions workflow. Run it from
-**Actions → Scaffold cookbook branches → Run workflow**.
-
-- Leave **refresh** off for a safe add-only run (existing files are never changed).
-- Turn **refresh** on to update the generated documentation to the latest version. Your
-  own evidence (`docs/evidence/` screenshots, `results/`, `docs/ai-provenance/` content) is
-  never written, so it is safe.
+---
+**Control question (guideline):** can a fellow student follow this cookbook and reproduce the work without extra explanation? If yes, it is reproducible.
