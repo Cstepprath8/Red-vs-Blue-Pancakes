@@ -1,9 +1,7 @@
-# Security method
-
-How the `docs/security/` folders on the challenge branches are built, which standards they use, and how the tools were chosen. Read this once; each branch then applies it to its own stack.
+# Security: MundiVeo interface
 
 > ### Authorization and scope
-> Use these tools **only against your own test environment for this challenge** (your own VM, cluster, wiki instance or prototype),
+> Use these tools **only against your own test environment for this challenge** (your own running copy of the interface and your own mock/test API (localhost or your test cluster)),
 > which holds test data and is not reachable from the internet. Never scan systems you do
 > not own or run (the client's production, OVHcloud, the live MundiVeo site, or third
 > party services). In the Netherlands, accessing or scanning a system without permission
@@ -11,28 +9,20 @@ How the `docs/security/` folders on the challenge branches are built, which stan
 > every run in your cookbook and in `docs/evidence/`, and keep no real secrets in prompts
 > or in this public repository.
 
-## One file per tool
-Each tool has its own Markdown file under `docs/security/tools/` with the same sections:
-**What it is**, **Why we chose it**, **Installation**, **Usage** (your own test env),
-**Verify**, **Screenshot**, **Maps to** and **Sources**. The `offensive-tools.md` and
-`defensive-tools.md` pages are short indexes that link to those files.
+**Scope of this branch:** creators and advertisers. File upload and SSRF are the focus.
 
-## How the tools were chosen (selection criteria)
-1. **Open source**: a challenge requirement, and free for a student VM.
-2. **Actively maintained**: current data and fixes (any exception is flagged on the tool page).
-3. **Industry standard**: OWASP, CNCF or CIS reference tools, so the choice is defensible.
-4. **Reproducible**: runs from a command or script, so results can be repeated and committed as evidence.
-5. **Fit for the stack**: container and Kubernetes, web and SPA, Linux host, or data platform.
+## Chosen tools and why (React/TypeScript single-page app on `/api`)
 
-## Standards used
-| Standard | Used for | Source |
-|---|---|---|
-| OWASP Top 10:2025 | Web application risks | https://owasp.org/Top10/ |
-| OWASP ASVS | Deeper verification checklist | https://owasp.org/www-project-application-security-verification-standard/ |
-| CIS Docker Benchmark | Container host and image hardening | https://www.cisecurity.org/benchmark/docker |
-| CIS Kubernetes Benchmark | Cluster hardening | https://www.cisecurity.org/benchmark/kubernetes |
-| AVG / GDPR | Personal-data processing | https://autoriteitpersoonsgegevens.nl/ |
+| # | Offensive | Role | Defensive | Role |
+|---|---|---|---|---|
+| 1 | [OWASP ZAP](tools/owasp-zap.md) | DAST of the running app | [npm audit](tools/npm-audit.md) | dependency CVEs (brief) |
+| 2 | [mitmproxy](tools/mitmproxy.md) | inspect/modify calls, test roles | [OSV-Scanner](tools/osv-scanner.md) | lockfile CVEs |
+| 3 | [Nikto](tools/nikto.md) | server/header checks | [Semgrep](tools/semgrep.md) | SAST for JS/TS |
+| 4 | [Nuclei](tools/nuclei.md) | misconfig/exposure templates | [Retire.js](tools/retire-js.md) | vulnerable JS libraries |
+| 5 | [sqlmap](tools/sqlmap.md) | injection on your own test API | [Trivy](tools/trivy.md) | built image and repo |
 
+These map onto the brief (OWASP Top 10, `npm audit`, dependency-licence checks). Full
+guides: [offensive](offensive-tools.md) · [defensive](defensive-tools.md) · [vulnerability checklist](vulnerabilities.md).
 ### OWASP Top 10:2025 (reference)
 
 Released November 2025. A03 (Software Supply Chain Failures) and A10 (Mishandling of
