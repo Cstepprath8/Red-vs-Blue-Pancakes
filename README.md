@@ -1,83 +1,246 @@
-# MundiVeo Infrastructure Cookbook
+# Cookbook: Bedrijfswiki (company wiki)
 
-[![Cookbook](https://img.shields.io/badge/type-cookbook-blue)](docs/cookbook-guideline.md)
-[![OWASP Top 10](https://img.shields.io/badge/security-OWASP%20Top%2010%3A2025-red)](https://owasp.org/Top10/)
-[![License: open source](https://img.shields.io/badge/tools-open%20source-green)](docs/sources.md)
+[![Branch](https://img.shields.io/badge/branch-bedrijfswiki-blue)](../../tree/bedrijfswiki)
+[![Type](https://img.shields.io/badge/type-project%20(~12%20months)-lightgrey)](docs/challenge-brief.md)
+[![Focus](https://img.shields.io/badge/focus-governance%20%7C%20AVG%20%7C%20RAG-red)](docs/security/README.md)
 
-A reproducible, step-by-step cookbook for the **MundiVeo Infrastructure** challenge of
-Gilde Opleidingen (Gilde DevOps Solutions). This is the main focus of the repository:
-building and testing, in a self-built Linux virtual machine, how the MundiVeo containers
-(interface, test API with PostgreSQL, MinIO object storage and an FFmpeg video processor)
-work together in Kubernetes.
+> Client: pilot companies (Venlo) with Gilde Opleidingen. See the
+> [challenge brief](docs/challenge-brief.md).
 
-> **The full infrastructure cookbook lives on the [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) branch.**
-> The `main` branch is the hub: the guideline, the shared rules, the security method and the sources.
+## Contents
+[1. Basics](#1-basic-details) · [2. Introduction](#2-introduction) · [3. Requirements](#3-requirements) · [4. Steps](#4-step-by-step-plan) · [5 to 10](#5-analysis-and-findings)
 
-## What we are building
+**Quick links:** [Security tools](docs/security/README.md) · [Governance](docs/governance.md) · [Security and privacy](docs/security-privacy.md) · [AI / RAG](docs/ai-rag.md)
 
-MundiVeo is a European, open-source alternative to YouTube, with privacy and transparency
-first. Our team works on the **infrastructure**: we start with Docker and Docker Compose,
-then move the stack to a lightweight Kubernetes (k3s, minikube or kind), and we test and
-document how the containers reach each other through service names and an ingress. The
-result is a tested, documented picture the interface team can build on.
+## 1. Basic details
+| Field | Value |
+|---|---|
+| Project | Knowledge retention and AI-supported company wiki for SMEs in Limburg |
+| Client | Pilot companies (Venlo), with Gilde Opleidingen |
+| Student / programme / core task | _fill in during execution_ |
+| Lab type | Knowledge management / Linux / security |
+| Date / version | _fill in_ / 0.1 |
 
-## Repository structure
+## 2. Introduction
+**What.** Help build a reproducible method for SMEs to capture, manage and use knowledge
+safely: inventory critical knowledge, select and install a wiki, set up governance and
+security, make the wiki a reliable AI source.
+**Context.** Company knowledge sits in people's heads, spread over SharePoint, drives and
+mailboxes, poorly documented and lost when staff leave. Companies want to feed AI reliable
+company knowledge, which needs a structured, validated base.
+**Goal.** A working, locally hosted wiki with a governance process, an AVG and security
+framework, and an AI assistant that answers only from validated pages.
 
-Each challenge has its own branch, and **the README of that branch is the cookbook**.
+## 3. Requirements
+| Component | Version (fill in) |
+|---|---|
+| Server / VM for local (on-premises) hosting | |
+| Wiki platform (choice in [`docs/platform-selection.md`](docs/platform-selection.md)) | |
+| Identity provider for SSO and MFA | |
+| Backup solution, encryption | |
+| Local language model / RAG tooling | |
 
-| Branch | Focus | Client | Level |
+Note: the plan requires knowledge stored **locally (outside the cloud)**. Check cloud-only
+options (SharePoint, Copilot) against this.
+
+## 4. Step-by-step plan
+
+### Work-package tracker (WP1 to WP6, source: project plan)
+| WP | Work package | Result | Step |
 |---|---|---|---|
-| [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) (main deliverable) | **Containers and Kubernetes** | Johan de Klijn | 8 (exam) |
-| [`mundiveo-frontend-users`](../../tree/mundiveo-frontend-users) | Interface: viewers, moderators, admins | Johan de Klijn | 6 |
-| [`mundiveo-frontend-creators`](../../tree/mundiveo-frontend-creators) | Interface: creator studio and advertiser console | Johan de Klijn | 6 |
-| [`bedrijfswiki`](../../tree/bedrijfswiki) | Secure, AI-ready company wiki for SMEs | Pilot companies (Venlo) | project |
-| [`digital-twinning`](../../tree/digital-twinning) | Digital Twin of the Community (Melick) | Cor Snoeijs | 7 |
+| WP1 | Inventory | Knowledge map, process map, priority list | 1 to 2 |
+| WP2 | Wiki platform | Working company wiki | 3 to 5 |
+| WP3 | Governance and data quality | Roles, review workflow, metadata, KPIs | 5 to 6 |
+| WP4 | Cybersecurity and privacy | Classification, AVG, technical measures | 7 |
+| WP5 | AI application | AI answers only from validated content (RAG) | 8 |
+| WP6 | Education | Lesson modules and student assignments | 9 |
 
-Inside every challenge branch:
+### Steps
+### Step 1. Interview management and key employees (WP1)
 
-```
-README.md                 the cookbook (10 sections, with a table of contents)
-docs/
-  challenge-brief.md      the assignment in English
-  security/               offensive and defensive tools (one file per tool) + checklist
-    tools/<tool>.md        install, configure, use, verify, sources per tool
-  evidence/               proof you ran it on your own test system
-  ai-provenance/          full AI conversations
-cookbook/
-  scripts/                runnable scan and verification scripts
-  tools/                  tool register (version, licence, source, why)
-  templates/              step / test / troubleshooting / decision templates
-results/                  script output (your evidence)
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
 ```
 
-## Quick navigation
+**Evidence.** Your own screenshot or output: `docs/evidence/01-<short-name>.png`
 
-- [Cookbook guideline](docs/cookbook-guideline.md) (how to write a reproducible cookbook)
-- [Security method](docs/security/README.md) (authorization, standards, tool selection)
-- [Sources](docs/sources.md) (every official source used in this repository)
-- [Pull request template](.github/pull_request_template.md)
+**Why.** Why this step, and why this tool or setting.
 
-## What we deliver (the submission)
+### Step 2. Inventory existing documentation; analyse knowledge-loss risk (WP1)
 
-1. A cookbook with **test scripts, tooling and templates ready to test**: `cookbook/scripts/`, `docs/security/`, `cookbook/templates/`.
-2. **Proof it was run on our own test system**: `docs/evidence/` and the output in `results/`.
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
 
-## Shared rules (strictest across the briefs)
+**Action.** What you do, in order.
 
-- Work only in this GitHub repository: feature branches and pull requests, reviewed by someone other than the author.
-- Every PR has an AI disclosure ([template](.github/pull_request_template.md)); full AI conversations in `docs/ai-provenance/`. No vibe coding.
-- Public repository: never commit or prompt real IPs, passwords, keys, configuration or personal data.
-- You must be able to explain every line (code, Dockerfiles, YAML, scripts).
-- AVG/GDPR: state which data is processed and why; use test, anonymised or fictional data.
-- Open-source tools only, licence recorded in `cookbook/tools/README.md`.
-- Nothing is pushed to Codeberg; the client does that after review.
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
 
-## Regenerate or refresh the structure
+**Evidence.** Your own screenshot or output: `docs/evidence/02-<short-name>.png`
 
-This repository is scaffolded by a GitHub Actions workflow. Run it from
-**Actions → Scaffold cookbook branches → Run workflow**.
+**Why.** Why this step, and why this tool or setting.
 
-- Leave **refresh** off for a safe add-only run (existing files are never changed).
-- Turn **refresh** on to update the generated documentation to the latest version. Your
-  own evidence (`docs/evidence/` screenshots, `results/`, `docs/ai-provenance/` content) is
-  never written, so it is safe.
+### Step 3. Compare wiki platforms against the selection criteria (WP2)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/03-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 4. Install the chosen wiki on local hosting (WP2)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/04-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 5. Configure roles and permissions (WP2, WP3)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/05-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 6. Set up the review workflow and required page metadata (WP3)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/06-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 7. Configure classification, MFA/SSO, logging, backups, encryption (WP4)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/07-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 8. Connect an AI assistant that answers only from validated pages (WP5)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/08-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 9. Develop a lesson module or student assignment (WP6)
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/09-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+### Step 10. Measure the KPIs and evaluate the pilot
+
+> _Fill in during execution. Keep the four parts below; the guideline requires them._
+
+**Action.** What you do, in order.
+
+**Command**
+```bash
+# the exact command, copy and paste ready
+```
+
+**Evidence.** Your own screenshot or output: `docs/evidence/10-<short-name>.png`
+
+**Why.** Why this step, and why this tool or setting.
+
+## 5. Analysis and findings
+
+> _Fill in during execution._ Explain what the information means, not only what you see.
+
+## 6. Problems and troubleshooting
+
+> _Fill in during execution._ For each problem: investigation, cause, solution, and the check that proves it is solved. Use `cookbook/templates/troubleshooting-entry.md`.
+
+## 7. Results
+
+> _Fill in during execution._ A short, factual summary and the test that proves the goal was reached.
+
+## 8. Security advice
+
+> _Fill in during execution, using_ [`docs/security/`](docs/security/). Run the scan script in [`cookbook/scripts/`](cookbook/scripts/) and record the result in [`docs/evidence/`](docs/evidence/).
+
+| Finding | Risk | Priority | Measure |
+|---|---|---|---|
+| _from your scan_ | | High / Medium / Low | |
+
+## 9. Conclusion and reflection
+
+> _Fill in during execution_ with SMART and STARR.
+
+## 10. Appendices: repository map
+
+| Path | Contents |
+|---|---|
+| [`docs/challenge-brief.md`](docs/challenge-brief.md) | The assignment in English |
+| [`docs/security/`](docs/security/) | Offensive and defensive tools, one file per tool, plus the vulnerability checklist |
+| [`docs/evidence/`](docs/evidence/) | Proof the cookbook was run on your own test system |
+| [`cookbook/scripts/`](cookbook/scripts/) | Runnable scan and verification scripts |
+| [`cookbook/tools/`](cookbook/tools/) | Tool register: version, licence, source, why |
+| [`cookbook/templates/`](cookbook/templates/) | Templates for steps, tests, troubleshooting, decisions |
+| [`results/`](results/) | Output produced by the scripts (your evidence) |
+
+---
+**Control question (guideline):** can a fellow student follow this cookbook and reproduce the work without extra explanation? If yes, it is reproducible.

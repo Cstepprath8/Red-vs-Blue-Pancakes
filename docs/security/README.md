@@ -1,9 +1,7 @@
-# Security method
-
-How the `docs/security/` folders on the challenge branches are built, which standards they use, and how the tools were chosen. Read this once; each branch then applies it to its own stack.
+# Security: Bedrijfswiki
 
 > ### Authorization and scope
-> Use these tools **only against your own test environment for this challenge** (your own VM, cluster, wiki instance or prototype),
+> Use these tools **only against your own test environment for this challenge** (your own test wiki on your own test server, with test content and test accounts),
 > which holds test data and is not reachable from the internet. Never scan systems you do
 > not own or run (the client's production, OVHcloud, the live MundiVeo site, or third
 > party services). In the Netherlands, accessing or scanning a system without permission
@@ -11,28 +9,18 @@ How the `docs/security/` folders on the challenge branches are built, which stan
 > every run in your cookbook and in `docs/evidence/`, and keep no real secrets in prompts
 > or in this public repository.
 
-## One file per tool
-Each tool has its own Markdown file under `docs/security/tools/` with the same sections:
-**What it is**, **Why we chose it**, **Installation**, **Usage** (your own test env),
-**Verify**, **Screenshot**, **Maps to** and **Sources**. The `offensive-tools.md` and
-`defensive-tools.md` pages are short indexes that link to those files.
+## Chosen tools and why (local Linux server, web wiki, SSO/MFA, AVG)
 
-## How the tools were chosen (selection criteria)
-1. **Open source**: a challenge requirement, and free for a student VM.
-2. **Actively maintained**: current data and fixes (any exception is flagged on the tool page).
-3. **Industry standard**: OWASP, CNCF or CIS reference tools, so the choice is defensible.
-4. **Reproducible**: runs from a command or script, so results can be repeated and committed as evidence.
-5. **Fit for the stack**: container and Kubernetes, web and SPA, Linux host, or data platform.
+| # | Offensive | Role | Defensive | Role |
+|---|---|---|---|---|
+| 1 | [Nmap](tools/nmap.md) | service exposure on the server | [Lynis](tools/lynis.md) | Linux host hardening audit |
+| 2 | [OWASP ZAP](tools/owasp-zap.md) | scan the wiki app | [OpenSCAP](tools/openscap.md) | CIS/SCAP compliance scan |
+| 3 | [Hydra](tools/hydra.md) | login brute-force (justifies MFA) | [Wazuh](tools/wazuh.md) | SIEM, logging and audit trail |
+| 4 | [testssl.sh](tools/testssl.md) | TLS of the wiki | [Fail2ban](tools/fail2ban.md) | block brute-force |
+| 5 | [Nikto](tools/nikto.md) | server and known-file checks | [ClamAV](tools/clamav.md) | malware scan on uploads |
 
-## Standards used
-| Standard | Used for | Source |
-|---|---|---|
-| OWASP Top 10:2025 | Web application risks | https://owasp.org/Top10/ |
-| OWASP ASVS | Deeper verification checklist | https://owasp.org/www-project-application-security-verification-standard/ |
-| CIS Docker Benchmark | Container host and image hardening | https://www.cisecurity.org/benchmark/docker |
-| CIS Kubernetes Benchmark | Cluster hardening | https://www.cisecurity.org/benchmark/kubernetes |
-| AVG / GDPR | Personal-data processing | https://autoriteitpersoonsgegevens.nl/ |
-
+The defensive set maps onto WP4 (MFA, logging and audit, encryption, backup). Full guides:
+[offensive](offensive-tools.md) · [defensive](defensive-tools.md) · [vulnerability checklist](vulnerabilities.md).
 ### OWASP Top 10:2025 (reference)
 
 Released November 2025. A03 (Software Supply Chain Failures) and A10 (Mishandling of
