@@ -1,9 +1,7 @@
-# Security method
-
-How the `docs/security/` folders on the challenge branches are built, which standards they use, and how the tools were chosen. Read this once; each branch then applies it to its own stack.
+# Security: MundiVeo Infrastructure
 
 > ### Authorization and scope
-> Use these tools **only against your own test environment for this challenge** (your own VM, cluster, wiki instance or prototype),
+> Use these tools **only against your own test environment for this challenge** (your own MundiVeo test VM and Kubernetes cluster),
 > which holds test data and is not reachable from the internet. Never scan systems you do
 > not own or run (the client's production, OVHcloud, the live MundiVeo site, or third
 > party services). In the Netherlands, accessing or scanning a system without permission
@@ -11,28 +9,19 @@ How the `docs/security/` folders on the challenge branches are built, which stan
 > every run in your cookbook and in `docs/evidence/`, and keep no real secrets in prompts
 > or in this public repository.
 
-## One file per tool
-Each tool has its own Markdown file under `docs/security/tools/` with the same sections:
-**What it is**, **Why we chose it**, **Installation**, **Usage** (your own test env),
-**Verify**, **Screenshot**, **Maps to** and **Sources**. The `offensive-tools.md` and
-`defensive-tools.md` pages are short indexes that link to those files.
+## Chosen tools and why (container and Kubernetes stack)
 
-## How the tools were chosen (selection criteria)
-1. **Open source**: a challenge requirement, and free for a student VM.
-2. **Actively maintained**: current data and fixes (any exception is flagged on the tool page).
-3. **Industry standard**: OWASP, CNCF or CIS reference tools, so the choice is defensible.
-4. **Reproducible**: runs from a command or script, so results can be repeated and committed as evidence.
-5. **Fit for the stack**: container and Kubernetes, web and SPA, Linux host, or data platform.
+| # | Offensive | Role | Defensive | Role |
+|---|---|---|---|---|
+| 1 | [Nmap](tools/nmap.md) | port and service exposure | [Trivy](tools/trivy.md) | image/IaC/secret scanning |
+| 2 | [OWASP ZAP](tools/owasp-zap.md) | ingress and `/api` DAST | [kube-bench](tools/kube-bench.md) | CIS Kubernetes Benchmark |
+| 3 | [kube-hunter](tools/kube-hunter.md) | cluster attack surface | [Kubescape](tools/kubescape.md) | manifest and posture scanning |
+| 4 | [Nikto](tools/nikto.md) | web-server checks | [Falco](tools/falco.md) | runtime threat detection |
+| 5 | [testssl.sh](tools/testssl.md) | ingress TLS review | [Docker Bench](tools/docker-bench.md) | CIS Docker Benchmark |
 
-## Standards used
-| Standard | Used for | Source |
-|---|---|---|
-| OWASP Top 10:2025 | Web application risks | https://owasp.org/Top10/ |
-| OWASP ASVS | Deeper verification checklist | https://owasp.org/www-project-application-security-verification-standard/ |
-| CIS Docker Benchmark | Container host and image hardening | https://www.cisecurity.org/benchmark/docker |
-| CIS Kubernetes Benchmark | Cluster hardening | https://www.cisecurity.org/benchmark/kubernetes |
-| AVG / GDPR | Personal-data processing | https://autoriteitpersoonsgegevens.nl/ |
-
+These are the standard open-source and CNCF tools for container and Kubernetes security,
+so the choice is defensible and well documented. Full guides:
+[offensive](offensive-tools.md) · [defensive](defensive-tools.md) · [vulnerability checklist](vulnerabilities.md).
 ### OWASP Top 10:2025 (reference)
 
 Released November 2025. A03 (Software Supply Chain Failures) and A10 (Mishandling of
