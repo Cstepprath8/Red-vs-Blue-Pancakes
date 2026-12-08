@@ -253,7 +253,7 @@ jobs:
           DOC
 
             write cookbook/tools/README.md <<'DOC'
-          # 🧰 Tool register
+          # Tool register
 
           Every tool used in this challenge, with the exact version you used, its licence, the
           official source, and why you chose it. Open source only (a challenge requirement).
@@ -269,7 +269,7 @@ jobs:
           DOC
 
             write docs/evidence/README.md <<'DOC'
-          # 📸 Evidence: proof the cookbook was run on your own test system
+          # Evidence: proof the cookbook was run on your own test system
 
           The submission asks for two things: a cookbook with scripts, tooling and templates ready
           to test, and proof that you ran it on your own test system. This folder is that proof.
@@ -299,7 +299,7 @@ jobs:
             keepdir results
             keepdir docs/ai-provenance
             write docs/ai-provenance/README.md <<'DOC'
-          # 🤖 AI provenance
+          # AI provenance
 
           AI may be used only for support (explanations, finding the cause of an error). No vibe
           coding. The full conversation with every AI tool is stored here and linked from the pull
@@ -321,7 +321,7 @@ jobs:
           # ===========================================================================
           sec_banner() {   # sec_banner "<the environment this challenge tests>"
             cat <<DOC
-          > ### ⚠️ Authorization and scope
+          > ### Authorization and scope
           > Use these tools **only against your own test environment for this challenge** ($1),
           > which holds test data and is not reachable from the internet. Never scan systems you do
           > not own or run (the client's production, OVHcloud, the live MundiVeo site, or third
@@ -333,7 +333,7 @@ jobs:
           }
           owasp2025_block() {
             cat <<'DOC'
-          ### 📚 OWASP Top 10:2025 (reference)
+          ### OWASP Top 10:2025 (reference)
 
           Released November 2025. A03 (Software Supply Chain Failures) and A10 (Mishandling of
           Exceptional Conditions) are new; SSRF moved into A01.
@@ -357,7 +357,7 @@ jobs:
 
           # ---- Offensive tool files (one Markdown file per tool) ----------------------
           tool_nmap() { write docs/security/tools/nmap.md <<'DOC'
-          # 🔴 Nmap
+          # Nmap
 
           > Network and service discovery: see which ports and services are reachable from outside.
 
@@ -376,34 +376,34 @@ jobs:
           Precise, scriptable and reproducible, it is the standard first step to confirm that only
           the ports you expect are reachable on your VM or cluster node.
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt update && sudo apt install -y nmap
           ```
 
-          ## ▶️ Usage (your own host only)
+          ## Usage (your own host only)
           ```bash
           nmap -sS -sV -p- -T4 <YOUR_HOST_IP>     # full TCP port and service/version scan
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           nmap --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own scan here: `docs/evidence/NN-nmap.png`
 
           ## Maps to
           OWASP A02 (Security Misconfiguration), CIS host hardening.
 
-          ## 🔗 Sources
+          ## Sources
           - https://nmap.org/book/man.html
           DOC
           }
 
           tool_zap() { write docs/security/tools/owasp-zap.md <<'DOC'
-          # 🔴 OWASP ZAP
+          # OWASP ZAP
 
           > Dynamic web scanner (DAST): test a running web application for common web risks.
 
@@ -422,36 +422,36 @@ jobs:
           Free, open source and mapped directly onto the OWASP Top 10 that the brief requires. The
           containerised baseline scan runs anywhere with no local Java install.
 
-          ## 📦 Installation (container)
+          ## Installation (container)
           ```bash
           docker pull ghcr.io/zaproxy/zaproxy:stable
           ```
 
-          ## ▶️ Usage (your own app only)
+          ## Usage (your own app only)
           ```bash
           docker run --rm -t ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://localhost:8080
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           docker run --rm ghcr.io/zaproxy/zaproxy:stable zap.sh -version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own scan report here: `docs/evidence/NN-zap.png`
 
           ## Maps to
           OWASP A01, A02, A05 (access control, misconfiguration, injection).
 
-          ## 🔗 Sources
+          ## Sources
           - https://www.zaproxy.org/docs/
           - https://www.zaproxy.org/docs/docker/baseline-scan/
           DOC
           }
 
           tool_nikto() { write docs/security/tools/nikto.md <<'DOC'
-          # 🔴 Nikto
+          # Nikto
 
           > Web server checks: dangerous methods, default files and header problems.
 
@@ -469,34 +469,34 @@ jobs:
           ## Why we chose it
           A quick, well-known complement to ZAP that focuses on the server rather than the app.
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt install -y nikto
           ```
 
-          ## ▶️ Usage (your own server only)
+          ## Usage (your own server only)
           ```bash
           nikto -h http://localhost:8080
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           nikto -Version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own scan here: `docs/evidence/NN-nikto.png`
 
           ## Maps to
           OWASP A02, A03 (misconfiguration, outdated components).
 
-          ## 🔗 Sources
+          ## Sources
           - https://github.com/sullo/nikto/wiki
           DOC
           }
 
           tool_testssl() { write docs/security/tools/testssl.md <<'DOC'
-          # 🔴 testssl.sh
+          # testssl.sh
 
           > TLS and certificate review of an HTTPS endpoint.
 
@@ -514,34 +514,34 @@ jobs:
           ## Why we chose it
           The standard open-source TLS checker; no install beyond cloning the repository.
 
-          ## 📦 Installation
+          ## Installation
           ```bash
           git clone --depth 1 https://github.com/drwetter/testssl.sh.git
           ```
 
-          ## ▶️ Usage (your own endpoint only)
+          ## Usage (your own endpoint only)
           ```bash
           ./testssl.sh/testssl.sh https://localhost
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           ./testssl.sh/testssl.sh --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own report here: `docs/evidence/NN-testssl.png`
 
           ## Maps to
           OWASP A04 (Cryptographic Failures).
 
-          ## 🔗 Sources
+          ## Sources
           - https://testssl.sh/
           DOC
           }
 
           tool_nuclei() { write docs/security/tools/nuclei.md <<'DOC'
-          # 🔴 Nuclei
+          # Nuclei
 
           > Template-based scanning for misconfigurations and exposures.
 
@@ -559,34 +559,34 @@ jobs:
           Template-driven, easy to scope, and kept current by the community; good for catching
           exposed files, weak headers and known component issues.
 
-          ## 📦 Installation
+          ## Installation
           ```bash
           go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
           ```
 
-          ## ▶️ Usage (your own app only)
+          ## Usage (your own app only)
           ```bash
           nuclei -u http://localhost:8080 -tags exposure,misconfig,http
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           nuclei -version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-nuclei.png`
 
           ## Maps to
           OWASP A02, A03 (misconfiguration, outdated components).
 
-          ## 🔗 Sources
+          ## Sources
           - https://docs.projectdiscovery.io/tools/nuclei/overview
           DOC
           }
 
           tool_sqlmap() { write docs/security/tools/sqlmap.md <<'DOC'
-          # 🔴 sqlmap
+          # sqlmap
 
           > SQL-injection testing of your own API parameters.
 
@@ -604,34 +604,34 @@ jobs:
           It proves whether an API parameter reaches the database unsafely. Point it only at your
           own test or mock API.
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt install -y sqlmap
           ```
 
-          ## ▶️ Usage (your own test API only)
+          ## Usage (your own test API only)
           ```bash
           sqlmap -u "http://localhost:3000/api/videos?search=test" --batch --level=2
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           sqlmap --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-sqlmap.png`
 
           ## Maps to
           OWASP A05 (Injection). The fix is parameterised queries in the API.
 
-          ## 🔗 Sources
+          ## Sources
           - https://github.com/sqlmapproject/sqlmap/wiki/Usage
           DOC
           }
 
           tool_mitmproxy() { write docs/security/tools/mitmproxy.md <<'DOC'
-          # 🔴 mitmproxy
+          # mitmproxy
 
           > Intercepting proxy: read and modify each request between the browser and the API.
 
@@ -651,34 +651,34 @@ jobs:
           replay a request as another role and change IDs. (Burp Suite does the same but is not open
           source, so we use mitmproxy to meet the open-source requirement.)
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt install -y mitmproxy     # or: pipx install mitmproxy
           ```
 
-          ## ▶️ Usage (your own app only)
+          ## Usage (your own app only)
           ```bash
           mitmweb --listen-port 8080        # then set the browser proxy to 127.0.0.1:8080
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           mitmproxy --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of a replayed request here: `docs/evidence/NN-mitmproxy.png`
 
           ## Maps to
           OWASP A01 (Broken Access Control, IDOR), A07 (Authentication Failures).
 
-          ## 🔗 Sources
+          ## Sources
           - https://docs.mitmproxy.org/
           DOC
           }
 
           tool_hydra() { write docs/security/tools/hydra.md <<'DOC'
-          # 🔴 Hydra
+          # Hydra
 
           > Login brute-force resistance: the evidence for needing MFA and rate limiting.
 
@@ -696,35 +696,35 @@ jobs:
           It shows whether the login resists guessing. Run it only against a throwaway test account
           that you created yourself.
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt install -y hydra
           ```
 
-          ## ▶️ Usage (your own test account only)
+          ## Usage (your own test account only)
           ```bash
           hydra -l testuser -P /usr/share/wordlists/rockyou.txt \
             <your-host> https-post-form "/login:username=^USER^&password=^PASS^:F=incorrect"
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           hydra -h
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-hydra.png`
 
           ## Maps to
           OWASP A07 (Authentication Failures). The control is Fail2ban plus MFA and rate limiting.
 
-          ## 🔗 Sources
+          ## Sources
           - https://github.com/vanhauser-thc/thc-hydra
           DOC
           }
 
           tool_kubehunter() { write docs/security/tools/kube-hunter.md <<'DOC'
-          # 🔴 kube-hunter
+          # kube-hunter
 
           > Kubernetes attack-surface discovery (anonymous API, exposed kubelet, tokens).
 
@@ -741,33 +741,33 @@ jobs:
           ## Why we chose it
           It is the classic way to learn the Kubernetes attack surface.
 
-          > ⚠️ **Note:** kube-hunter is no longer actively maintained (last release 2022). Use it to
+          > **Note:** kube-hunter is no longer actively maintained (last release 2022). Use it to
           > learn, then confirm and fix findings with the maintained [kube-bench](kube-bench.md) and
           > [Kubescape](kubescape.md).
 
-          ## 📦 Installation and usage (as a one-off pod in your own cluster)
+          ## Installation and usage (as a one-off pod in your own cluster)
           ```bash
           kubectl run kube-hunter --rm -it --restart=Never \
             --image=aquasec/kube-hunter -- --pod
           ```
 
-          ## ✅ Verify
+          ## Verify
           The pod prints a report of nodes, services and any weaknesses found.
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-kube-hunter.png`
 
           ## Maps to
           OWASP A01, A02 (access control, misconfiguration); CIS Kubernetes Benchmark.
 
-          ## 🔗 Sources
+          ## Sources
           - https://github.com/aquasecurity/kube-hunter
           DOC
           }
 
           # ---- Defensive tool files ---------------------------------------------------
           tool_trivy() { write docs/security/tools/trivy.md <<'DOC'
-          # 🔵 Trivy
+          # Trivy
 
           > Image, filesystem, config and secret scanner.
 
@@ -786,7 +786,7 @@ jobs:
           It covers dependencies, infrastructure-as-code and secrets in a single command and fits a
           CI pipeline, so the same checks run locally and in GitHub Actions.
 
-          ## 📦 Installation (Ubuntu / Debian, official apt repository)
+          ## Installation (Ubuntu / Debian, official apt repository)
           ```bash
           sudo apt-get install -y wget gnupg
           wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
@@ -794,31 +794,31 @@ jobs:
           sudo apt-get update && sudo apt-get install -y trivy
           ```
 
-          ## ▶️ Usage (your own code and images)
+          ## Usage (your own code and images)
           ```bash
           trivy image <your-image>:local
           trivy fs --scanners vuln,secret,misconfig .
           trivy config k8s/
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           trivy --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own scan here: `docs/evidence/NN-trivy.png`
 
           ## Maps to
           OWASP A02, A03 (misconfiguration, supply chain).
 
-          ## 🔗 Sources
+          ## Sources
           - https://trivy.dev/latest/getting-started/installation/
           DOC
           }
 
           tool_kubebench() { write docs/security/tools/kube-bench.md <<'DOC'
-          # 🔵 kube-bench
+          # kube-bench
 
           > Checks the cluster against the CIS Kubernetes Benchmark.
 
@@ -836,29 +836,29 @@ jobs:
           ## Why we chose it
           It is the reference CIS checker for Kubernetes and runs as a one-off pod with no install.
 
-          ## 📦 Installation and usage (one-off pod in your own cluster)
+          ## Installation and usage (one-off pod in your own cluster)
           ```bash
           kubectl run kube-bench --rm -it --restart=Never \
             --image=aquasec/kube-bench:latest -- run --targets node
           ```
           For k3s use its profile, for example `-- run --benchmark cis-1.24` (k3s differs from kubeadm).
 
-          ## ✅ Verify
+          ## Verify
           Output lists PASS / WARN / FAIL per CIS control.
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-kube-bench.png`
 
           ## Maps to
           OWASP A02 (misconfiguration); CIS Kubernetes Benchmark.
 
-          ## 🔗 Sources
+          ## Sources
           - https://github.com/aquasecurity/kube-bench
           DOC
           }
 
           tool_kubescape() { write docs/security/tools/kubescape.md <<'DOC'
-          # 🔵 Kubescape
+          # Kubescape
 
           > Manifest and posture scanning against NSA-CISA and CIS frameworks (CNCF project).
 
@@ -877,36 +877,36 @@ jobs:
           It scans YAML before you apply it and the running cluster afterwards, with clear,
           actionable fixes.
 
-          ## 📦 Installation
+          ## Installation
           ```bash
           curl -s https://raw.githubusercontent.com/kubescape/kubescape/master/install.sh | /bin/bash
           # or on Ubuntu:  sudo add-apt-repository ppa:kubescape/kubescape && sudo apt install kubescape
           ```
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           kubescape scan k8s/     # your manifests, before you apply
           kubescape scan          # the running cluster
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           kubescape version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own compliance score here: `docs/evidence/NN-kubescape.png`
 
           ## Maps to
           OWASP A01, A02 (access control, misconfiguration); NSA-CISA and CIS Kubernetes.
 
-          ## 🔗 Sources
+          ## Sources
           - https://kubescape.io/docs/
           DOC
           }
 
           tool_falco() { write docs/security/tools/falco.md <<'DOC'
-          # 🔵 Falco
+          # Falco
 
           > Runtime threat detection for containers (CNCF project).
 
@@ -925,37 +925,37 @@ jobs:
           It is the standard open-source runtime detector and directly serves the logging and
           alerting requirement (OWASP A09).
 
-          ## 📦 Installation (Debian / Ubuntu, official apt repository)
+          ## Installation (Debian / Ubuntu, official apt repository)
           ```bash
           curl -fsSL https://falco.org/repo/falcosecurity-packages.asc | sudo gpg --dearmor -o /usr/share/keyrings/falco-archive-keyring.gpg
           echo "deb [signed-by=/usr/share/keyrings/falco-archive-keyring.gpg] https://download.falco.org/packages/deb stable main" | sudo tee /etc/apt/sources.list.d/falcosecurity.list
           sudo apt-get update -y && sudo apt-get install -y dkms make linux-headers-$(uname -r) dialog falco
           ```
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           sudo systemctl status falco
           journalctl -u falco -f          # watch alerts live
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           falco --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of a triggered alert here: `docs/evidence/NN-falco.png`
 
           ## Maps to
           OWASP A09 (Logging and Alerting Failures).
 
-          ## 🔗 Sources
+          ## Sources
           - https://falco.org/docs/install-operate/installation/
           DOC
           }
 
           tool_dockerbench() { write docs/security/tools/docker-bench.md <<'DOC'
-          # 🔵 Docker Bench for Security
+          # Docker Bench for Security
 
           > Checks the Docker host, daemon, images and runtime against the CIS Docker Benchmark.
 
@@ -973,28 +973,28 @@ jobs:
           It is the standard check for the Docker Compose phase (weeks 1 to 2) before you move to
           Kubernetes.
 
-          ## 📦 Installation and usage
+          ## Installation and usage
           ```bash
           git clone https://github.com/docker/docker-bench-security.git
           cd docker-bench-security && sudo ./docker-bench-security.sh
           ```
 
-          ## ✅ Verify
+          ## Verify
           Output lists WARN / PASS / INFO per CIS Docker control.
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-docker-bench.png`
 
           ## Maps to
           OWASP A02 (misconfiguration); CIS Docker Benchmark.
 
-          ## 🔗 Sources
+          ## Sources
           - https://github.com/docker/docker-bench-security
           DOC
           }
 
           tool_npmaudit() { write docs/security/tools/npm-audit.md <<'DOC'
-          # 🔵 npm audit
+          # npm audit
 
           > Known vulnerabilities in your npm dependency tree (required by the brief).
 
@@ -1011,31 +1011,31 @@ jobs:
           ## Why we chose it
           It is the first line of supply-chain defence, needs no setup, and is named in the brief.
 
-          ## 📦 Installation
+          ## Installation
           Comes with Node.js and npm. Check with `npm --version`.
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           npm audit --omit=dev     # production dependencies
           npm audit fix            # safe automatic upgrades
           ```
 
-          ## ✅ Verify
+          ## Verify
           A run prints a table of advisories (or "found 0 vulnerabilities").
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-npm-audit.png`
 
           ## Maps to
           OWASP A03 (Software Supply Chain Failures). Record findings in `docs/dependencies.md`.
 
-          ## 🔗 Sources
+          ## Sources
           - https://docs.npmjs.com/cli/commands/npm-audit
           DOC
           }
 
           tool_osvscanner() { write docs/security/tools/osv-scanner.md <<'DOC'
-          # 🔵 OSV-Scanner
+          # OSV-Scanner
 
           > Lockfile vulnerability scanning via the OSV database (Google).
 
@@ -1054,36 +1054,36 @@ jobs:
           It works across ecosystems (Node, Python and more) from the lockfile, with fewer missed
           advisories.
 
-          ## 📦 Installation
+          ## Installation
           ```bash
           go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest
           # or:  sudo snap install osv-scanner
           ```
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           osv-scanner --lockfile=package-lock.json     # Node
           osv-scanner --lockfile=requirements.txt      # Python
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           osv-scanner --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-osv-scanner.png`
 
           ## Maps to
           OWASP A03 (Software Supply Chain Failures).
 
-          ## 🔗 Sources
+          ## Sources
           - https://google.github.io/osv-scanner/
           DOC
           }
 
           tool_semgrep() { write docs/security/tools/semgrep.md <<'DOC'
-          # 🔵 Semgrep
+          # Semgrep
 
           > Static analysis (SAST) for insecure code.
 
@@ -1102,34 +1102,34 @@ jobs:
           It catches insecure patterns (building HTML or SQL from input, secrets in code) directly
           in the source, before anything runs.
 
-          ## 📦 Installation
+          ## Installation
           ```bash
           pipx install semgrep       # or: pip install semgrep
           ```
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           semgrep --config p/owasp-top-ten --config p/security-audit .
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           semgrep --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-semgrep.png`
 
           ## Maps to
           OWASP A05 (Injection), A01 (SSRF), A02.
 
-          ## 🔗 Sources
+          ## Sources
           - https://semgrep.dev/docs/
           DOC
           }
 
           tool_retirejs() { write docs/security/tools/retire-js.md <<'DOC'
-          # 🔵 Retire.js
+          # Retire.js
 
           > Detects front-end JavaScript libraries with known vulnerabilities.
 
@@ -1147,34 +1147,34 @@ jobs:
           ## Why we chose it
           It is the standard OWASP-recommended check for vulnerable front-end libraries.
 
-          ## 📦 Installation
+          ## Installation
           ```bash
           npm install -g retire
           ```
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           retire --path .
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           retire --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your own run here: `docs/evidence/NN-retire.png`
 
           ## Maps to
           OWASP A03 (Software Supply Chain Failures).
 
-          ## 🔗 Sources
+          ## Sources
           - https://retirejs.github.io/retire.js/
           DOC
           }
 
           tool_lynis() { write docs/security/tools/lynis.md <<'DOC'
-          # 🔵 Lynis
+          # Lynis
 
           > Linux host hardening audit (CISOfy).
 
@@ -1192,36 +1192,36 @@ jobs:
           ## Why we chose it
           It is the standard Linux audit tool and is ideal for a locally hosted server.
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt install -y lynis
           # newest version via the CISOfy repository:
           # echo "deb https://packages.cisofy.com/community/lynis/deb/ stable main" | sudo tee /etc/apt/sources.list.d/cisofy-lynis.list
           ```
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           sudo lynis audit system
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           lynis show version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of your hardening index here: `docs/evidence/NN-lynis.png`
 
           ## Maps to
           OWASP A02 (misconfiguration); host hardening.
 
-          ## 🔗 Sources
+          ## Sources
           - https://cisofy.com/lynis/
           DOC
           }
 
           tool_openscap() { write docs/security/tools/openscap.md <<'DOC'
-          # 🔵 OpenSCAP
+          # OpenSCAP
 
           > CIS / SCAP compliance scanning of the operating system.
 
@@ -1239,35 +1239,35 @@ jobs:
           ## Why we chose it
           It turns a hardening policy into a repeatable, evidenced scan.
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt install -y libopenscap8 ssg-debderived
           ```
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           sudo oscap xccdf eval --profile cis --report scap-report.html \
             /usr/share/xml/scap/ssg/content/ssg-<os>-ds.xml
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           oscap --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add the generated `scap-report.html` or a screenshot here: `docs/evidence/NN-openscap.png`
 
           ## Maps to
           OWASP A02 (misconfiguration); CIS benchmarks.
 
-          ## 🔗 Sources
+          ## Sources
           - https://www.open-scap.org/
           DOC
           }
 
           tool_wazuh() { write docs/security/tools/wazuh.md <<'DOC'
-          # 🔵 Wazuh
+          # Wazuh
 
           > SIEM and host intrusion detection (logging and audit trail).
 
@@ -1286,31 +1286,31 @@ jobs:
           It directly serves the logging and audit-trail requirement: who read or changed which
           page, and failed logins.
 
-          ## 📦 Installation (quickstart, single node)
+          ## Installation (quickstart, single node)
           ```bash
           curl -sO https://packages.wazuh.com/4.x/wazuh-install.sh && sudo bash ./wazuh-install.sh -a
           ```
 
-          ## ▶️ Usage
+          ## Usage
           Enrol the server as an agent, then watch login events, file changes and alerts in the
           dashboard.
 
-          ## ✅ Verify
+          ## Verify
           The dashboard is reachable and the agent shows "active".
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of the dashboard here: `docs/evidence/NN-wazuh.png`
 
           ## Maps to
           OWASP A09 (Logging and Alerting Failures).
 
-          ## 🔗 Sources
+          ## Sources
           - https://documentation.wazuh.com/
           DOC
           }
 
           tool_fail2ban() { write docs/security/tools/fail2ban.md <<'DOC'
-          # 🔵 Fail2ban
+          # Fail2ban
 
           > Blocks brute-force attempts by banning IPs after repeated failed logins.
 
@@ -1328,33 +1328,33 @@ jobs:
           ## Why we chose it
           It is the control that answers the weak-login findings from the Hydra test.
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt install -y fail2ban
           ```
 
-          ## ▶️ Usage
+          ## Usage
           Add a jail for the application's auth log, then check it:
           ```bash
           sudo fail2ban-client status
           ```
 
-          ## ✅ Verify
+          ## Verify
           Trigger a few failed logins and confirm the ban appears in the status output.
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of a ban here: `docs/evidence/NN-fail2ban.png`
 
           ## Maps to
           OWASP A07 (Authentication Failures), A09.
 
-          ## 🔗 Sources
+          ## Sources
           - https://github.com/fail2ban/fail2ban
           DOC
           }
 
           tool_clamav() { write docs/security/tools/clamav.md <<'DOC'
-          # 🔵 ClamAV
+          # ClamAV
 
           > Malware scanning of uploaded files and attachments.
 
@@ -1371,28 +1371,28 @@ jobs:
           ## Why we chose it
           It scans files uploaded to the wiki before they can spread through the knowledge base.
 
-          ## 📦 Installation (Ubuntu / Debian)
+          ## Installation (Ubuntu / Debian)
           ```bash
           sudo apt install -y clamav clamav-daemon && sudo freshclam
           ```
 
-          ## ▶️ Usage
+          ## Usage
           ```bash
           clamscan -r /var/lib/wiki/uploads
           ```
 
-          ## ✅ Verify
+          ## Verify
           ```bash
           clamscan --version
           ```
 
-          ## 📸 Screenshot
+          ## Screenshot
           Add a screenshot of a scan result here: `docs/evidence/NN-clamav.png`
 
           ## Maps to
           OWASP A08 (Software or Data Integrity Failures).
 
-          ## 🔗 Sources
+          ## Sources
           - https://docs.clamav.net/
           DOC
           }
@@ -1406,7 +1406,7 @@ jobs:
             cleanup_superseded
 
             write README.md <<'DOC'
-          # 🍳 MundiVeo Infrastructure Cookbook
+          # MundiVeo Infrastructure Cookbook
 
           [![Cookbook](https://img.shields.io/badge/type-cookbook-blue)](docs/cookbook-guideline.md)
           [![OWASP Top 10](https://img.shields.io/badge/security-OWASP%20Top%2010%3A2025-red)](https://owasp.org/Top10/)
@@ -1418,10 +1418,10 @@ jobs:
           (interface, test API with PostgreSQL, MinIO object storage and an FFmpeg video processor)
           work together in Kubernetes.
 
-          > 👉 **The full infrastructure cookbook lives on the [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) branch.**
+          > **The full infrastructure cookbook lives on the [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) branch.**
           > The `main` branch is the hub: the guideline, the shared rules, the security method and the sources.
 
-          ## 🎯 What we are building
+          ## What we are building
 
           MundiVeo is a European, open-source alternative to YouTube, with privacy and transparency
           first. Our team works on the **infrastructure**: we start with Docker and Docker Compose,
@@ -1429,13 +1429,13 @@ jobs:
           document how the containers reach each other through service names and an ingress. The
           result is a tested, documented picture the interface team can build on.
 
-          ## 🗂️ Repository structure
+          ## Repository structure
 
           Each challenge has its own branch, and **the README of that branch is the cookbook**.
 
           | Branch | Focus | Client | Level |
           |---|---|---|---|
-          | ⭐ [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) | **Containers and Kubernetes (our main deliverable)** | Johan de Klijn | 8 (exam) |
+          | [`mundiveo-infrastructure`](../../tree/mundiveo-infrastructure) (main deliverable) | **Containers and Kubernetes** | Johan de Klijn | 8 (exam) |
           | [`mundiveo-frontend-users`](../../tree/mundiveo-frontend-users) | Interface: viewers, moderators, admins | Johan de Klijn | 6 |
           | [`mundiveo-frontend-creators`](../../tree/mundiveo-frontend-creators) | Interface: creator studio and advertiser console | Johan de Klijn | 6 |
           | [`bedrijfswiki`](../../tree/bedrijfswiki) | Secure, AI-ready company wiki for SMEs | Pilot companies (Venlo) | project |
@@ -1458,19 +1458,19 @@ jobs:
           results/                  script output (your evidence)
           ```
 
-          ## 🧭 Quick navigation
+          ## Quick navigation
 
-          - 📘 [Cookbook guideline](docs/cookbook-guideline.md) (how to write a reproducible cookbook)
-          - 🛡️ [Security method](docs/security/README.md) (authorization, standards, tool selection)
-          - 🔗 [Sources](docs/sources.md) (every official source used in this repository)
-          - 📝 [Pull request template](.github/pull_request_template.md)
+          - [Cookbook guideline](docs/cookbook-guideline.md) (how to write a reproducible cookbook)
+          - [Security method](docs/security/README.md) (authorization, standards, tool selection)
+          - [Sources](docs/sources.md) (every official source used in this repository)
+          - [Pull request template](.github/pull_request_template.md)
 
-          ## 📦 What we deliver (the submission)
+          ## What we deliver (the submission)
 
           1. A cookbook with **test scripts, tooling and templates ready to test**: `cookbook/scripts/`, `docs/security/`, `cookbook/templates/`.
           2. **Proof it was run on our own test system**: `docs/evidence/` and the output in `results/`.
 
-          ## ✅ Shared rules (strictest across the briefs)
+          ## Shared rules (strictest across the briefs)
 
           - Work only in this GitHub repository: feature branches and pull requests, reviewed by someone other than the author.
           - Every PR has an AI disclosure ([template](.github/pull_request_template.md)); full AI conversations in `docs/ai-provenance/`. No vibe coding.
@@ -1480,7 +1480,7 @@ jobs:
           - Open-source tools only, licence recorded in `cookbook/tools/README.md`.
           - Nothing is pushed to Codeberg; the client does that after review.
 
-          ## 🔄 Regenerate or refresh the structure
+          ## Regenerate or refresh the structure
 
           This repository is scaffolded by a GitHub Actions workflow. Run it from
           **Actions → Scaffold cookbook branches → Run workflow**.
@@ -1492,7 +1492,7 @@ jobs:
           DOC
 
             write docs/cookbook-guideline.md <<'DOC'
-          # 📘 Cookbook guideline
+          # Cookbook guideline
 
           A cookbook is a technical manual that shows, step by step, what you did, why, and with
           which evidence. It is proof of your own work for your portfolio and exam. A good cookbook
@@ -1522,7 +1522,7 @@ jobs:
           Source: the training "Een Cookbook maken in GitHub" (Gilde Opleidingen).
           DOC
 
-            { echo "# 🛡️ Security method"; echo ""
+            { echo "# Security method"; echo ""
               echo "How the \`docs/security/\` folders on the challenge branches are built, which standards they use, and how the tools were chosen. Read this once; each branch then applies it to its own stack."; echo ""
               sec_banner "your own VM, cluster, wiki instance or prototype"
               cat <<'DOC'
@@ -1554,7 +1554,7 @@ jobs:
             } | write docs/security/README.md
 
             write docs/sources.md <<'DOC'
-          # 🔗 Sources
+          # Sources
 
           Official sources used across this repository. Tool install and usage come from each
           project's own documentation; standards from their issuing bodies.
@@ -1625,7 +1625,7 @@ jobs:
             local b="mundiveo-infrastructure"; open_branch "$b"; cleanup_superseded
             {
               cat <<'DOC'
-          # 🍳 Cookbook: MundiVeo Infrastructure
+          # Cookbook: MundiVeo Infrastructure
 
           [![Branch](https://img.shields.io/badge/branch-mundiveo--infrastructure-blue)](../../tree/mundiveo-infrastructure)
           [![Level](https://img.shields.io/badge/level-8%20(exam)-orange)](docs/challenge-brief.md)
@@ -1634,10 +1634,10 @@ jobs:
           > **This is the repository's main deliverable.** Client: Johan de Klijn. Duration: 10 weeks.
           > See the full assignment in [`docs/challenge-brief.md`](docs/challenge-brief.md).
 
-          ## 📑 Contents
+          ## Contents
           [1. Basics](#1-basic-details) · [2. Introduction](#2-introduction) · [3. Requirements](#3-requirements) · [4. Steps](#4-step-by-step-plan) · [5. Analysis](#5-analysis-and-findings) · [6. Troubleshooting](#6-problems-and-troubleshooting) · [7. Results](#7-results) · [8. Security](#8-security-advice) · [9. Reflection](#9-conclusion-and-reflection) · [10. Appendices](#10-appendices-repository-map)
 
-          🔗 **Quick links:** [Security tools](docs/security/README.md) · [Integration guide](docs/integration-guide.md) · [Runbook](docs/runbook.md) · [Scripts](cookbook/scripts/)
+          **Quick links:** [Security tools](docs/security/README.md) · [Integration guide](docs/integration-guide.md) · [Runbook](docs/runbook.md) · [Scripts](cookbook/scripts/)
 
           ## 1. Basic details
 
@@ -1723,13 +1723,13 @@ jobs:
             tool_trivy; tool_kubebench; tool_kubescape; tool_falco; tool_dockerbench
 
             replace_inherited docs/security/README.md "Chosen tools"
-            { echo "# 🛡️ Security: MundiVeo Infrastructure"; echo ""
+            { echo "# Security: MundiVeo Infrastructure"; echo ""
               sec_banner "your own MundiVeo test VM and Kubernetes cluster"
               cat <<'DOC'
 
           ## Chosen tools and why (container and Kubernetes stack)
 
-          | # | 🔴 Offensive | Role | 🔵 Defensive | Role |
+          | # | Offensive | Role | Defensive | Role |
           |---|---|---|---|---|
           | 1 | [Nmap](tools/nmap.md) | port and service exposure | [Trivy](tools/trivy.md) | image/IaC/secret scanning |
           | 2 | [OWASP ZAP](tools/owasp-zap.md) | ingress and `/api` DAST | [kube-bench](tools/kube-bench.md) | CIS Kubernetes Benchmark |
@@ -1745,7 +1745,7 @@ jobs:
             } | write docs/security/README.md
 
             write docs/security/offensive-tools.md <<'DOC'
-          # 🔴 Offensive tools: MundiVeo Infrastructure
+          # Offensive tools: MundiVeo Infrastructure
 
           Find weaknesses from an attacker's point of view. One file per tool, with install and
           usage. Use only against your own test VM and cluster (see the [security method](README.md)).
@@ -1760,7 +1760,7 @@ jobs:
           DOC
 
             write docs/security/defensive-tools.md <<'DOC'
-          # 🔵 Defensive tools: MundiVeo Infrastructure
+          # Defensive tools: MundiVeo Infrastructure
 
           Harden, scan and detect. Run them from `cookbook/scripts/security-scan.sh` so the results
           are reproducible and land in `results/` as evidence.
@@ -1775,7 +1775,7 @@ jobs:
           DOC
 
             write docs/security/vulnerabilities.md <<'DOC'
-          # ✅ Vulnerabilities to check: MundiVeo Infrastructure
+          # Vulnerabilities to check: MundiVeo Infrastructure
 
           Mapped to the CIS Docker and Kubernetes Benchmarks and OWASP Top 10:2025. Fill the status
           during execution and link evidence from `docs/evidence/`.
@@ -1820,7 +1820,7 @@ jobs:
           DOC
 
             write docs/challenge-brief.md <<'DOC'
-          # 📄 Challenge brief: MundiVeo Infrastructure
+          # Challenge brief: MundiVeo Infrastructure
 
           *English summary of "Opdracht: Mundiveo infrastructuur" (Gilde Opleidingen). Authoritative
           source: the PDF in the project. Client: Johan de Klijn. Level 8 (exam), 10 weeks.*
@@ -1876,7 +1876,7 @@ jobs:
           DOC
 
             write docs/integration-guide.md <<'DOC'
-          # 🔌 Integration guide for the interface team (B9)
+          # Integration guide for the interface team (B9)
 
           > _Fill in during execution with your own values._ Draft, v0.1.
 
@@ -1911,7 +1911,7 @@ jobs:
           DOC
 
             write docs/runbook.md <<'DOC'
-          # 📕 Runbook: MundiVeo test environment
+          # Runbook: MundiVeo test environment
 
           > _Fill in during execution._ Start, stop, status and recover, so anyone can operate it.
 
@@ -1932,7 +1932,7 @@ jobs:
           DOC
 
             write docs/test-reports/README.md <<'DOC'
-          # 🧪 Test reports (B8, B10)
+          # Test reports (B8, B10)
 
           One report per connection and per failure test. Use `cookbook/templates/test-report-template.md`.
 
@@ -1948,7 +1948,7 @@ jobs:
           DOC
 
             write docs/decisions/README.md <<'DOC'
-          # 🧩 Decisions
+          # Decisions
 
           Each choice you must justify gets a record (`cookbook/templates/decision-record.md`).
 
@@ -1961,7 +1961,7 @@ jobs:
           DOC
 
             write cookbook/scripts/README.md <<'DOC'
-          # ▶️ Scripts
+          # Scripts
 
           Runnable, reproducible scripts. They write output to `results/` (your evidence) and skip
           any tool that is not installed. Install instructions are in [`../../docs/security/`](../../docs/security/).
@@ -2019,7 +2019,7 @@ jobs:
             tool_npmaudit; tool_osvscanner; tool_semgrep; tool_retirejs; tool_trivy
 
             write docs/challenge-brief.md <<'DOC'
-          # 📄 Challenge brief: MundiVeo interface
+          # Challenge brief: MundiVeo interface
 
           *English summary of "Opdracht: Mundiveo platform" (Gilde Opleidingen). Authoritative
           source: the PDF in the project. Client: Johan de Klijn. Level 6, 10 weeks.*
@@ -2074,7 +2074,7 @@ jobs:
           DOC
 
             write docs/security/offensive-tools.md <<'DOC'
-          # 🔴 Offensive tools: MundiVeo interface
+          # Offensive tools: MundiVeo interface
 
           Find weaknesses in the running app and the calls it makes. One file per tool. Use only
           against your own running interface and your own mock/test API (see the [security method](README.md)).
@@ -2089,7 +2089,7 @@ jobs:
           DOC
 
             write docs/security/defensive-tools.md <<'DOC'
-          # 🔵 Defensive tools: MundiVeo interface
+          # Defensive tools: MundiVeo interface
 
           Protect the supply chain, your own code and the container. Run them from
           `cookbook/scripts/security-scan.sh`.
@@ -2104,7 +2104,7 @@ jobs:
           DOC
 
             write docs/accessibility.md <<'DOC'
-          # ♿ Accessibility: WCAG 2.2 level AA
+          # Accessibility: WCAG 2.2 level AA
 
           > _Fill in during execution._ Source: https://www.w3.org/TR/WCAG22/
 
@@ -2121,7 +2121,7 @@ jobs:
           DOC
 
             write docs/dependencies.md <<'DOC'
-          # 📦 Dependencies and licences
+          # Dependencies and licences
 
           Code is licensed AGPL-3.0; every new dependency is checked for a compatible licence before
           adding. _Fill in during execution._
@@ -2141,7 +2141,7 @@ jobs:
           DOC
 
             write cookbook/scripts/README.md <<'DOC'
-          # ▶️ Scripts
+          # Scripts
 
           Runnable, reproducible scripts. They write output to `results/` (your evidence) and skip
           any tool that is not installed. Install instructions are in [`../../docs/security/`](../../docs/security/).
@@ -2166,14 +2166,14 @@ jobs:
           DOC
 
             replace_inherited docs/security/README.md "Chosen tools"
-            { echo "# 🛡️ Security: MundiVeo interface"; echo ""
+            { echo "# Security: MundiVeo interface"; echo ""
               sec_banner "your own running copy of the interface and your own mock/test API (localhost or your test cluster)"
               echo ""; echo "**Scope of this branch:** $1"
               cat <<'DOC'
 
           ## Chosen tools and why (React/TypeScript single-page app on `/api`)
 
-          | # | 🔴 Offensive | Role | 🔵 Defensive | Role |
+          | # | Offensive | Role | Defensive | Role |
           |---|---|---|---|---|
           | 1 | [OWASP ZAP](tools/owasp-zap.md) | DAST of the running app | [npm audit](tools/npm-audit.md) | dependency CVEs (brief) |
           | 2 | [mitmproxy](tools/mitmproxy.md) | inspect/modify calls, test roles | [OSV-Scanner](tools/osv-scanner.md) | lockfile CVEs |
@@ -2195,7 +2195,7 @@ jobs:
             local b="mundiveo-frontend-users"; open_branch "$b"; cleanup_superseded
             {
               cat <<'DOC'
-          # 🖥️ Cookbook: MundiVeo interface (users)
+          # Cookbook: MundiVeo interface (users)
 
           [![Branch](https://img.shields.io/badge/branch-mundiveo--frontend--users-blue)](../../tree/mundiveo-frontend-users)
           [![Level](https://img.shields.io/badge/level-6-yellow)](docs/challenge-brief.md)
@@ -2205,10 +2205,10 @@ jobs:
           > F18). The shared shell (F1 to F6) is coordinated with
           > [`mundiveo-frontend-creators`](../../tree/mundiveo-frontend-creators).
 
-          ## 📑 Contents
+          ## Contents
           [1. Basics](#1-basic-details) · [2. Introduction](#2-introduction) · [3. Requirements](#3-requirements) · [4. Steps](#4-step-by-step-plan) · [5 to 10](#5-analysis-and-findings)
 
-          🔗 **Quick links:** [Security tools](docs/security/README.md) · [Accessibility](docs/accessibility.md) · [Dependencies](docs/dependencies.md) · [Scripts](cookbook/scripts/)
+          **Quick links:** [Security tools](docs/security/README.md) · [Accessibility](docs/accessibility.md) · [Dependencies](docs/dependencies.md) · [Scripts](cookbook/scripts/)
 
           ## 1. Basic details
           | Field | Value |
@@ -2276,7 +2276,7 @@ jobs:
             frontend_shared "viewers, moderators and admins. Access control and XSS from user content are the focus."
 
             write docs/security/vulnerabilities.md <<'DOC'
-          # ✅ Vulnerabilities to check: MundiVeo interface (users)
+          # Vulnerabilities to check: MundiVeo interface (users)
 
           Viewers, moderators, admins (F1 to F12, F17, F18). Mapped to OWASP Top 10:2025.
 
@@ -2302,7 +2302,7 @@ jobs:
           DOC
 
             write docs/privacy-data.md <<'DOC'
-          # 🔐 Personal-data register (AVG/GDPR): users
+          # Personal-data register (AVG/GDPR): users
 
           Basis for the statement at registration (F9). _Fill in during execution._ Source:
           [AVG/GDPR](https://autoriteitpersoonsgegevens.nl/).
@@ -2328,7 +2328,7 @@ jobs:
             local b="mundiveo-frontend-creators"; open_branch "$b"; cleanup_superseded
             {
               cat <<'DOC'
-          # 🎬 Cookbook: MundiVeo interface (creators)
+          # Cookbook: MundiVeo interface (creators)
 
           [![Branch](https://img.shields.io/badge/branch-mundiveo--frontend--creators-blue)](../../tree/mundiveo-frontend-creators)
           [![Level](https://img.shields.io/badge/level-6-yellow)](docs/challenge-brief.md)
@@ -2338,10 +2338,10 @@ jobs:
           > F16). The shared shell (F1 to F6) is coordinated with
           > [`mundiveo-frontend-users`](../../tree/mundiveo-frontend-users).
 
-          ## 📑 Contents
+          ## Contents
           [1. Basics](#1-basic-details) · [2. Introduction](#2-introduction) · [3. Requirements](#3-requirements) · [4. Steps](#4-step-by-step-plan) · [5 to 10](#5-analysis-and-findings)
 
-          🔗 **Quick links:** [Security tools](docs/security/README.md) · [Accessibility](docs/accessibility.md) · [Dependencies](docs/dependencies.md) · [Scripts](cookbook/scripts/)
+          **Quick links:** [Security tools](docs/security/README.md) · [Accessibility](docs/accessibility.md) · [Dependencies](docs/dependencies.md) · [Scripts](cookbook/scripts/)
 
           ## 1. Basic details
           | Field | Value |
@@ -2402,7 +2402,7 @@ jobs:
             frontend_shared "creators and advertisers. File upload and SSRF are the focus."
 
             write docs/security/vulnerabilities.md <<'DOC'
-          # ✅ Vulnerabilities to check: MundiVeo interface (creators)
+          # Vulnerabilities to check: MundiVeo interface (creators)
 
           Creator studio and advertiser console (F13 to F16). Upload is the biggest risk area.
           Mapped to OWASP Top 10:2025.
@@ -2429,7 +2429,7 @@ jobs:
           DOC
 
             write docs/privacy-data.md <<'DOC'
-          # 🔐 Personal-data register (AVG/GDPR): creators and advertisers
+          # Personal-data register (AVG/GDPR): creators and advertisers
 
           _Fill in during execution._ Source: [AVG/GDPR](https://autoriteitpersoonsgegevens.nl/).
 
@@ -2454,7 +2454,7 @@ jobs:
             local b="bedrijfswiki"; open_branch "$b"; cleanup_superseded
             {
               cat <<'DOC'
-          # 📚 Cookbook: Bedrijfswiki (company wiki)
+          # Cookbook: Bedrijfswiki (company wiki)
 
           [![Branch](https://img.shields.io/badge/branch-bedrijfswiki-blue)](../../tree/bedrijfswiki)
           [![Type](https://img.shields.io/badge/type-project%20(~12%20months)-lightgrey)](docs/challenge-brief.md)
@@ -2463,10 +2463,10 @@ jobs:
           > Client: pilot companies (Venlo) with Gilde Opleidingen. See the
           > [challenge brief](docs/challenge-brief.md).
 
-          ## 📑 Contents
+          ## Contents
           [1. Basics](#1-basic-details) · [2. Introduction](#2-introduction) · [3. Requirements](#3-requirements) · [4. Steps](#4-step-by-step-plan) · [5 to 10](#5-analysis-and-findings)
 
-          🔗 **Quick links:** [Security tools](docs/security/README.md) · [Governance](docs/governance.md) · [Security and privacy](docs/security-privacy.md) · [AI / RAG](docs/ai-rag.md)
+          **Quick links:** [Security tools](docs/security/README.md) · [Governance](docs/governance.md) · [Security and privacy](docs/security-privacy.md) · [AI / RAG](docs/ai-rag.md)
 
           ## 1. Basic details
           | Field | Value |
@@ -2531,13 +2531,13 @@ jobs:
             tool_lynis; tool_openscap; tool_wazuh; tool_fail2ban; tool_clamav
 
             replace_inherited docs/security/README.md "Chosen tools"
-            { echo "# 🛡️ Security: Bedrijfswiki"; echo ""
+            { echo "# Security: Bedrijfswiki"; echo ""
               sec_banner "your own test wiki on your own test server, with test content and test accounts"
               cat <<'DOC'
 
           ## Chosen tools and why (local Linux server, web wiki, SSO/MFA, AVG)
 
-          | # | 🔴 Offensive | Role | 🔵 Defensive | Role |
+          | # | Offensive | Role | Defensive | Role |
           |---|---|---|---|---|
           | 1 | [Nmap](tools/nmap.md) | service exposure on the server | [Lynis](tools/lynis.md) | Linux host hardening audit |
           | 2 | [OWASP ZAP](tools/owasp-zap.md) | scan the wiki app | [OpenSCAP](tools/openscap.md) | CIS/SCAP compliance scan |
@@ -2552,7 +2552,7 @@ jobs:
             } | write docs/security/README.md
 
             write docs/security/offensive-tools.md <<'DOC'
-          # 🔴 Offensive tools: Bedrijfswiki
+          # Offensive tools: Bedrijfswiki
 
           Use only against your own test wiki on your own test server (see the [security method](README.md)).
 
@@ -2566,7 +2566,7 @@ jobs:
           DOC
 
             write docs/security/defensive-tools.md <<'DOC'
-          # 🔵 Defensive tools: Bedrijfswiki
+          # Defensive tools: Bedrijfswiki
 
           Harden the host and provide the logging and audit trail WP4 requires. Run the host checks
           from `cookbook/scripts/security-audit.sh`.
@@ -2581,7 +2581,7 @@ jobs:
           DOC
 
             write docs/security/vulnerabilities.md <<'DOC'
-          # ✅ Vulnerabilities to check: Bedrijfswiki
+          # Vulnerabilities to check: Bedrijfswiki
 
           A wiki fails on governance and access control more than on exotic exploits. Mapped to
           OWASP Top 10:2025 and AVG.
@@ -2608,7 +2608,7 @@ jobs:
           DOC
 
             write cookbook/scripts/README.md <<'DOC'
-          # ▶️ Scripts
+          # Scripts
 
           Runnable, reproducible scripts. They write output to `results/` (your evidence) and skip
           any tool that is not installed. Install instructions are in [`../../docs/security/`](../../docs/security/).
@@ -2634,7 +2634,7 @@ jobs:
           DOC
 
             write docs/challenge-brief.md <<'DOC'
-          # 📄 Challenge brief: Bedrijfswiki
+          # Challenge brief: Bedrijfswiki
 
           *English summary of the project plan "Kennisborging en AI-ondersteunde Bedrijfswiki voor
           MKB Limburg" (Venlo, 4 June 2026). Authoritative source: the PDF in the project.*
@@ -2668,7 +2668,7 @@ jobs:
           DOC
 
             write docs/platform-selection.md <<'DOC'
-          # 🧭 Platform selection (WP2)
+          # Platform selection (WP2)
 
           Score 1 to 5 per criterion. **Local hosting is a hard requirement** from the plan. _Fill
           in during execution._
@@ -2689,7 +2689,7 @@ jobs:
           DOC
 
             write docs/governance.md <<'DOC'
-          # 🗂️ Governance and data quality (WP3)
+          # Governance and data quality (WP3)
 
           ## Roles
           | Role | Responsibility |
@@ -2716,7 +2716,7 @@ jobs:
           DOC
 
             write docs/security-privacy.md <<'DOC'
-          # 🔐 Cybersecurity and privacy (WP4)
+          # Cybersecurity and privacy (WP4)
 
           ## Information classification
           | Level | Meaning | Access |
@@ -2743,7 +2743,7 @@ jobs:
           DOC
 
             write docs/ai-rag.md <<'DOC'
-          # 🤖 AI application: controlled RAG (WP5)
+          # AI application: controlled RAG (WP5)
 
           **Principle:** AI may only answer from validated wiki information.
 
@@ -2766,7 +2766,7 @@ jobs:
           DOC
 
             write docs/inventory/README.md <<'DOC'
-          # 🔎 Inventory (WP1)
+          # Inventory (WP1)
 
           One section per pilot company. Keep interview notes anonymised; no personal data in this
           repo. _Fill in during execution._
@@ -2793,7 +2793,7 @@ jobs:
             local b="digital-twinning"; open_branch "$b"; cleanup_superseded
             {
               cat <<'DOC'
-          # 🗺️ Cookbook: Digital Twin of the Community
+          # Cookbook: Digital Twin of the Community
 
           [![Branch](https://img.shields.io/badge/branch-digital--twinning-blue)](../../tree/digital-twinning)
           [![Level](https://img.shields.io/badge/level-7-orange)](docs/challenge-brief.md)
@@ -2802,10 +2802,10 @@ jobs:
           > Client: Cor Snoeijs. 10 weeks. Focus: Melick, municipality of Roerdalen. See the
           > [challenge brief](docs/challenge-brief.md).
 
-          ## 📑 Contents
+          ## Contents
           [1. Basics](#1-basic-details) · [2. Introduction](#2-introduction) · [3. Requirements](#3-requirements) · [4. Steps](#4-step-by-step-plan) · [5 to 10](#5-analysis-and-findings)
 
-          🔗 **Quick links:** [Security tools](docs/security/README.md) · [Data sources](docs/data-sources.md) · [Privacy](docs/privacy.md) · [Technical design](docs/technical-design.md)
+          **Quick links:** [Security tools](docs/security/README.md) · [Data sources](docs/data-sources.md) · [Privacy](docs/privacy.md) · [Technical design](docs/technical-design.md)
 
           ## 1. Basic details
           | Field | Value |
@@ -2869,13 +2869,13 @@ jobs:
             tool_osvscanner; tool_semgrep; tool_trivy; tool_lynis; tool_fail2ban
 
             replace_inherited docs/security/README.md "Chosen tools"
-            { echo "# 🛡️ Security: Digital Twin of the Community"; echo ""
+            { echo "# Security: Digital Twin of the Community"; echo ""
               sec_banner "your own prototype on your own host, with public, anonymised or fictional test data"
               cat <<'DOC'
 
           ## Chosen tools and why (data platform and web app that ingests public data)
 
-          | # | 🔴 Offensive | Role | 🔵 Defensive | Role |
+          | # | Offensive | Role | Defensive | Role |
           |---|---|---|---|---|
           | 1 | [Nmap](tools/nmap.md) | service exposure on your host | [OSV-Scanner](tools/osv-scanner.md) | dependency CVEs (Node/Python) |
           | 2 | [OWASP ZAP](tools/owasp-zap.md) | scan the dashboard/app | [Semgrep](tools/semgrep.md) | SAST (injection, SSRF, secrets) |
@@ -2891,7 +2891,7 @@ jobs:
             } | write docs/security/README.md
 
             write docs/security/offensive-tools.md <<'DOC'
-          # 🔴 Offensive tools: Digital Twin
+          # Offensive tools: Digital Twin
 
           Use only against your own prototype on your own host, never the data sources themselves
           (see the [security method](README.md)).
@@ -2906,7 +2906,7 @@ jobs:
           DOC
 
             write docs/security/defensive-tools.md <<'DOC'
-          # 🔵 Defensive tools: Digital Twin
+          # Defensive tools: Digital Twin
 
           Protect the supply chain, your own code, the container and the host. Run them from
           `cookbook/scripts/security-scan.sh` (plus Lynis on the host).
@@ -2921,7 +2921,7 @@ jobs:
           DOC
 
             write docs/security/vulnerabilities.md <<'DOC'
-          # ✅ Vulnerabilities to check: Digital Twin
+          # Vulnerabilities to check: Digital Twin
 
           Besides the usual web risks, privacy and the trustworthiness of ingested data are central.
           Mapped to OWASP Top 10:2025 and AVG.
@@ -2948,7 +2948,7 @@ jobs:
           DOC
 
             write cookbook/scripts/README.md <<'DOC'
-          # ▶️ Scripts
+          # Scripts
 
           Runnable, reproducible scripts. They write output to `results/` (your evidence) and skip
           any tool that is not installed. Install instructions are in [`../../docs/security/`](../../docs/security/).
@@ -2977,7 +2977,7 @@ jobs:
           DOC
 
             write docs/challenge-brief.md <<'DOC'
-          # 📄 Challenge brief: Digital Twin of the Community
+          # Challenge brief: Digital Twin of the Community
 
           *English summary of "Opdracht: Digital Twin van de Gemeenschap" (Gilde Opleidingen) and
           its appendix. Authoritative source: the PDF in the project. Client: Cor Snoeijs. Level 7,
@@ -3026,7 +3026,7 @@ jobs:
           DOC
 
             write docs/data-sources.md <<'DOC'
-          # 🗃️ Data sources
+          # Data sources
 
           **Publicly visible does not mean you may copy or reuse it.** Check every source's terms of
           use and privacy before using it. _Fill in the last columns during execution._
@@ -3050,7 +3050,7 @@ jobs:
           DOC
 
             write docs/privacy.md <<'DOC'
-          # 🔐 Privacy and data processing
+          # Privacy and data processing
 
           Share with the client before building. _Fill in during execution._ Source:
           [AVG/GDPR](https://autoriteitpersoonsgegevens.nl/).
@@ -3064,7 +3064,7 @@ jobs:
           DOC
 
             write docs/technical-design.md <<'DOC'
-          # 🏗️ Proposal and technical design
+          # Proposal and technical design
 
           > _Fill in during execution._
 
