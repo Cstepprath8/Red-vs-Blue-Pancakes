@@ -81,7 +81,7 @@ Anyone who wants to reproduce this work needs the items below. Record the exact 
 |---|---|
 | Proxmox VE (hypervisor running the test VM) | `<FILL IN>` |
 | Ubuntu test VM (8 GB RAM or more) | `<e.g. 24.04 LTS>` |
-| Kali Linux laptop (Red Team) | `<e.g. 2024.3>` |
+| Kali Linux laptop (Red Team) | `v2026.4 (Kali-rolling)` |
 | Lightweight Kubernetes: k3s / minikube / kind | `<FILL IN>` |
 | Docker Engine and Docker Compose | `<FILL IN>` |
 | PostgreSQL, MinIO, FFmpeg (official images) | `<FILL IN>` |
@@ -90,11 +90,11 @@ Anyone who wants to reproduce this work needs the items below. Record the exact 
 
 | Tool | Role | Licence | Version used |
 |---|---|---|---|
-| [Nmap](https://nmap.org/) | Port and service exposure (PVE, UBU, K8S) | Nmap Public Source License | `<FILL IN>` |
-| [OWASP ZAP](https://www.zaproxy.org/) | Ingress and `/api` DAST (K8S, CTR) | Apache-2.0 | `<FILL IN>` |
-| [kube-hunter](https://github.com/aquasecurity/kube-hunter) | Kubernetes attack surface (K8S, POD) | Apache-2.0 | `<FILL IN>` |
-| [Nikto](https://cirt.net/Nikto2) | Web-server checks (K8S, CTR) | GPL-2.0 | `<FILL IN>` |
-| [testssl.sh](https://testssl.sh/) | TLS review of ingress and Proxmox UI (K8S, PVE) | GPL-2.0 | `<FILL IN>` |
+| [Nmap](https://nmap.org/) | Port and service exposure (PVE, UBU, K8S) | Nmap Public Source License | `v7.991` |
+| [OWASP ZAP](https://www.zaproxy.org/) | Ingress and `/api` DAST (K8S, CTR) | Apache-2.0 | `v25.0.5.1` |
+| [kube-hunter](https://github.com/aquasecurity/kube-hunter) | Kubernetes attack surface (K8S, POD) | Apache-2.0 | `V0.6.8` |
+| [Nikto](https://cirt.net/Nikto2) | Web-server checks (K8S, CTR) | GPL-2.0 | `v2.6.1 (LW 2.5)` |
+| [testssl.sh](https://testssl.sh/) | TLS review of ingress and Proxmox UI (K8S, PVE) | GPL-2.0 | `v3.2.4 (OPENSSL 3.6.5)` |
 
 ### Blue Team tools (Ubuntu test VM and cluster)
 
